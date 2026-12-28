@@ -11,9 +11,12 @@ import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -357,19 +360,55 @@ class MainActivity : Activity() {
     private fun updateDots(count: Int, selected: Int) {
         dots.removeAllViews()
         if (count <= 1) return
-        val size = dp(6)
-        val margin = dp(4)
+
+        // Titik halaman bisa diketik: tiap titik punya area sentuh ±32dp,
+        // dotnya sendiri kecil (7dp) dan melebar jadi pil untuk halaman aktif.
+        val avail = resources.displayMetrics.widthPixels - dp(20)
+        val gap = dp(2)
+        val cellW = ((avail - gap * 2 * count) / count).coerceIn(dp(18), dp(32))
+        val cellH = dp(32)
+        val dotH = dp(7)
+        val activeW = dp(20)
+        val tv = TypedValue()
+        val rippleRes = if (theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) tv.resourceId else 0
+
         for (i in 0 until count) {
-            val v = View(this)
-            val lp = LinearLayout.LayoutParams(size, size)
-            lp.setMargins(margin, 0, margin, 0)
-            v.layoutParams = lp
+            val cell = FrameLayout(this)
+            cell.layoutParams = LinearLayout.LayoutParams(cellW, cellH).apply { setMargins(gap, 0, gap, 0) }
+            if (rippleRes != 0) cell.setBackgroundResource(rippleRes)
+            cell.isClickable = true
+            cell.contentDescription = "Halaman ${i + 1}"
+            if (i == selected) cell.isSelected = true
+
+            val on = i == selected
+            val dot = View(this)
+            dot.layoutParams = FrameLayout.LayoutParams(
+                if (on) minOf(activeW, cellW - dp(4)) else dotH,
+                dotH,
+                Gravity.CENTER
+            )
             val gd = GradientDrawable()
-            gd.shape = GradientDrawable.OVAL
-            gd.setColor(if (i == selected) 0xFFFFFFFF.toInt() else 0x66FFFFFF)
-            v.background = gd
-            dots.addView(v)
+            gd.shape = GradientDrawable.RECTANGLE
+            gd.cornerRadius = dotH / 2f
+            gd.setColor(if (on) 0xFFFFFFFF.toInt() else 0x66FFFFFF)
+            dot.background = gd
+            cell.addView(dot)
+
+            cell.setOnClickListener { goToPage(i) }
+            dots.addView(cell)
         }
+    }
+
+    private fun goToPage(index: Int) {
+        val count = adapter.pageCount()
+        if (index !in 0 until count || index == currentPage) return
+        if (index == currentPage + 1 || index == currentPage - 1) {
+            pager.smoothScrollToPosition(index)
+        } else {
+            layoutManager.scrollToPositionWithOffset(index, 0)
+        }
+        currentPage = index
+        updateDots(count, index)
     }
 
     private fun onAppLongClick(app: AppEntry, anchor: View) {

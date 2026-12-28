@@ -1,9 +1,15 @@
-# Launcher Ringan v1.5
+# Launcher Ringan v1.6
 
-Launcher Android super ringan (APK ± 194 KB) — tanpa iklan, tanpa internet, tanpa pelacakan.
+Launcher Android super ringan (APK ± 195 KB) — tanpa iklan, tanpa internet, tanpa pelacakan.
 Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min Android 8.0 (API 26), target Android 14 (API 34).
 
 ---
+
+## Perubahan v1.6
+
+- **Titik halaman sekarang bisa diketuk untuk lompat langsung ke halaman itu.** Area sentuhnya diperbesar (± 32dp tiap titik, dengan efek tekan), sedangkan titiknya sendiri tetap kecil (7dp) dan titik halaman aktif melebar jadi pil supaya jelas posisi kita. Kalau halamannya banyak, lebar titik otomatis mengecil agar semuanya tetap muat satu baris. Pindah ke halaman sebelah = geser halus; lompat jauh = langsung pindah.
+- **5 aplikasi utama (dock) tidak lagi terlihat sebagai kotak terpisah.** Latar kotak gelap + jarak sampingnya dihapus, jadi ikonnya tampil langsung di atas wallpaper dengan ukuran ikon, jarak, dan label yang sama persis seperti sel di grid — menyatu dengan halaman seperti halaman tanpa koleksi.
+- Versi naik ke **1.6 (versionCode 7)**, 23 unit test tetap lulus.
 
 ## Perubahan v1.5
 
@@ -55,7 +61,7 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 | Launcher ringan, auto susun, **tidak ada halaman kosong** | Layar utama = grid berhalaman. Jumlah halaman dihitung dari jumlah item (`ceil(item / kolom×baris)`), jadi halaman kosong mustahil ada. Kalau aplikasi dihapus/di-uninstall, sisanya otomatis merapat. Jumlah kolom (4–5) dan baris (4–6) menyesuaikan ukuran layar. |
 | **Auto kolek aplikasi sejenis** (bisa diaktifkan) | Toggle *Auto kolek aplikasi sejenis* di Pengaturan (bawaan: NYALA). Folder otomatis bisa dikelola: menu ⋮ → **Tambah aplikasi** (pilih aplikasi + cari) / *Keluarkan semua dari folder ini* / *Matikan auto kolek*; tahan-lama aplikasi → *Keluarkan dari folder otomatis* / *Pindahkan ke koleksi lain…*; daftar pengecualian ada di Pengaturan → *Pengecualian auto kolek*. Aplikasi dikelompokkan ke folder otomatis: Keuangan, Sosial & Chat, Belanja, Transportasi, Kesehatan, Produktivitas, Berita & Baca, Streaming & TV, Pendidikan, Game, Foto & Video, Musik & Audio, Utilitas. Sisa aplikasi yang 3+ berbagi kata depan sama (mis. "Google …", "Samsung …") juga dikelompokkan. Kategori hanya jadi folder kalau anggotanya ≥ 2. |
 | **Auto susun sesuai abjad** (bisa diaktifkan) | Toggle *Urutkan otomatis sesuai abjad* (bawaan: NYALA) → **folder/koleksi selalu di depan (halaman awal), urut A–Z**, lalu aplikasi lepas urut A–Z memakai aturan bahasa perangkat. Kalau dimatikan: folder di depan (A–Z), lalu aplikasi yang terbaru dipasang lebih dulu. |
-| **5 aplikasi utama di bawah, bisa diatur (bisa aplikasi / koleksi)** | Baris **dock 5 slot** di bawah grid (setelah titik halaman). Ketuk slot kosong (＋) → pilih dari daftar *Koleksi* / *Folder otomatis* / *Aplikasi* (urut A–Z, ada kolom cari). Slot berisi aplikasi → ketuk untuk buka aplikasinya; berisi koleksi → tampil pratinjau ikon anggota dan ketuk untuk membuka foldernya. Tahan-lama slot → *Pilih aplikasi atau koleksi…* / *Kosongkan slot*. Pilihan tersimpan di perangkat. |
+| **5 aplikasi utama di bawah, bisa diatur (bisa aplikasi / koleksi)** | Baris **dock 5 slot** di bawah grid (setelah titik halaman), tanpa kotak latar dan selebar penuh sehingga menyatu dengan grid. Ketuk slot kosong (＋) → pilih dari daftar *Koleksi* / *Folder otomatis* / *Aplikasi* (urut A–Z, ada kolom cari). Slot berisi aplikasi → ketuk untuk buka aplikasinya; berisi koleksi → tampil pratinjau ikon anggota dan ketuk untuk membuka foldernya. Tahan-lama slot → *Pilih aplikasi atau koleksi…* / *Kosongkan slot*. Pilihan tersimpan di perangkat. |
 | **Search apk** | Kolom cari di bagian atas layar utama: hasil muncul datar (termasuk aplikasi yang tersembunyi di dalam folder), cocok berdasarkan nama aplikasi atau nama paket. Ditambah menu **Pengaturan → Cari file APK**: mencari file `.apk` di folder Download (lewat MediaStore) dan bisa langsung dipasang. |
 | **Pilih apk untuk kolek dengan ikon kecil + tandai dulu** | Dibuka dari **folder koleksi → ⋮ → Tambah aplikasi**, atau saat membuat koleksi baru (**Pengaturan → Kelola koleksi → ＋ Buat koleksi baru…**). Semua aplikasi tampil dengan ikon kecil 34dp + centang; ketuk untuk menandai (bisa banyak, ada tombol *Pilih semua / Kosongkan*). Setelah selesai tekan **Simpan** (koleksi lama) / **Tambah ke koleksi** (koleksi baru). Ada **kolom pencarian** di atas daftar. Saat menambah ke koleksi yang sudah ada, **aplikasi yang sudah jadi anggota tidak muncul lagi** di daftar. |
 | **Wallpaper tidak berubah** | Layar utama memakai tema transparan (`windowShowWallpaper`) sehingga wallpaper sistem yang ada langsung terlihat dan **tidak pernah disentuh** secara bawaan. Opsi *Ganti wallpaper saat launcher aktif* (bawaan: MATI) + tombol *Pilih gambar* / *Terapkan sekarang* hanya mengganti wallpaper kalau kamu menyalakannya sendiri. |
@@ -69,14 +75,14 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 - **Info aplikasi**: tahan-lama → *Info aplikasi*.
 - **Onboarding**: saat pertama dibuka, ditawari menjadikan Launcher Ringan sebagai launcher default.
 - **Auto-refresh**: daftar aplikasi otomatis dimuat ulang saat ada aplikasi dipasang/dihapus (broadcast receiver).
-- **Indikator halaman** (titik) di bawah grid, hanya muncul kalau halaman > 1.
+- **Indikator halaman** (titik) di bawah grid, hanya muncul kalau halaman > 1 — bisa diketuk untuk lompat ke halaman tujuan (area sentuh ± 32dp, titik aktif melebar jadi pil).
 - Tombol Back: bersihkan pencarian → tutup keyboard → kembali ke halaman 1 → tidak keluar dari launcher.
 
 ---
 
 ## 2. Cara pasang
 
-1. Salin `LauncherRingan-v1.5.apk` ke HP.
+1. Salin `LauncherRingan-v1.6.apk` ke HP.
 2. Buka file APK → izinkan "Instal aplikasi dari sumber ini" untuk aplikasi File Manager / browser yang kamu pakai.
 3. Setelah terpasang, buka **Launcher Ringan** dari daftar aplikasi.
 4. Saat muncul dialog *Aktifkan Launcher Ringan?* → **Atur sekarang** → pilih **Launcher Ringan** sebagai aplikasi Home.
@@ -91,7 +97,7 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 
 - **Buka aplikasi**: ketuk ikon. **Buka koleksi**: ketuk folder. **Menu aplikasi/folder**: tahan-lama.
 - **Cari**: ketuk kolom "Cari aplikasi…" di atas, ketik nama. Hasil langsung tersaring (termasuk isi folder). Kosongkan untuk kembali.
-- **Pindah halaman**: geser kiri/kanan; titik di bawah menunjukkan posisi.
+- **Pindah halaman**: geser kiri/kanan, atau **ketuk titik halaman** di bawah grid untuk lompat langsung ke halaman itu; titik yang melebar menunjukkan posisi sekarang.
 - **Mengisi 5 aplikasi utama (dock bawah)**: ketuk slot kosong bertanda ＋ di baris paling bawah → pilih *Koleksi* / *Folder otomatis* / *Aplikasi* (bisa dicari dulu) → slot langsung terisi. Ganti isi: tahan-lama slotnya → *Pilih aplikasi atau koleksi…*. Kosongkan: tahan-lama slot → *Kosongkan slot*.
 - **Membuat koleksi**: Pengaturan → *Kelola koleksi* → *＋ Buat koleksi baru…* → tandai ikon kecil → *Tambah ke koleksi* → beri nama.
 - **Menambah / mengedit koleksi**: buka foldernya → menu **⋮ → Tambah aplikasi** → ketuk ikon yang mau ditambahkan (bisa dicari lewat kolom *Cari aplikasi…*; anggota lama tidak ditampilkan lagi) → **Simpan**.
@@ -173,10 +179,10 @@ Catatan kunci: APK ini ditandatangani dengan keystore pribadi `keystore/launcher
 
 ## 7. Hasil verifikasi
 
-- APK release v1.5: **198.848 byte (± 194 KB)**, ditandatangani, zipaligned, R8 + shrink resources aktif.
+- APK release v1.6: **199.712 byte (± 195 KB)**, ditandatangani, zipaligned, R8 + shrink resources aktif.
 - Izin di APK: hanya `SET_WALLPAPER`, `REQUEST_INSTALL_PACKAGES` (tidak ada INTERNET).
-- `aapt2 dump badging`: package `com.ringan.launcher`, versionCode 6, versionName 1.5, minSdk 26, targetSdk 34, label *Launcher Ringan*, komponen `launcher` terdaftar.
-- 6 activity ada di `classes.dex`: MainActivity, CollectionActivity, PickerActivity, SettingsActivity, ApkFinderActivity, DockPickActivity. Resource dock (`id/dock`, `layout/activity_dock_pick`, `layout/item_dock_pick`, `drawable/ic_add`, `drawable/bg_dock`) ada di APK.
+- `aapt2 dump badging`: package `com.ringan.launcher`, versionCode 7, versionName 1.6, minSdk 26, targetSdk 34, label *Launcher Ringan*, komponen `launcher` terdaftar.
+- 6 activity ada di `classes.dex`: MainActivity, CollectionActivity, PickerActivity, SettingsActivity, ApkFinderActivity, DockPickActivity. Resource dock (`id/dock`, `layout/activity_dock_pick`, `layout/item_dock_pick`, `drawable/ic_add`) ada di APK — kotak latar `bg_dock` sudah dihapus.
 - Unit test: 23/23 lulus (14 test GridBuilder, 4 test PickerFilter, 5 test DockStore).
 
 ## 8. Batasan yang perlu diketahui

@@ -188,7 +188,7 @@
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
             android:paddingTop="24dp"
-            android:text="Launcher Ringan 1.5 · tanpa internet · tanpa iklan · tanpa pelacakan"
+            android:text="Launcher Ringan 1.6 · tanpa internet · tanpa iklan · tanpa pelacakan"
             android:textColor="@color/text2"
             android:textSize="12sp" />
     </LinearLayout>
