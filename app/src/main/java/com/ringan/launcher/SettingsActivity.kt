@@ -23,6 +23,7 @@ class SettingsActivity : Activity() {
     private lateinit var tvWall: TextView
     private lateinit var rowHiddenDesc: TextView
     private lateinit var rowAutoDesc: TextView
+    private lateinit var rowUninstallDesc: TextView
 
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -38,6 +39,7 @@ class SettingsActivity : Activity() {
         tvWall = findViewById(R.id.tvWallInfo)
         rowHiddenDesc = findViewById(R.id.rowHiddenDesc)
         rowAutoDesc = findViewById(R.id.rowAutoDesc)
+        rowUninstallDesc = findViewById(R.id.rowUninstallDesc)
 
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
 
@@ -71,6 +73,18 @@ class SettingsActivity : Activity() {
         super.onResume()
         updateHiddenDesc()
         updateAutoDesc()
+        updateUninstallDesc()
+    }
+
+    private fun updateUninstallDesc() {
+        val appCtx = applicationContext
+        executor.execute {
+            val n = AppLoader.load(appCtx).size
+            main.post {
+                if (isFinishing || isDestroyed) return@post
+                rowUninstallDesc.text = "$n aplikasi terpasang — hapus satu atau banyak sekaligus"
+            }
+        }
     }
 
     override fun onDestroy() {

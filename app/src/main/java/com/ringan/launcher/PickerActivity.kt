@@ -54,6 +54,7 @@ class PickerActivity : Activity() {
     private var uninstallingPkg: String? = null
     private var uninstallOk = 0
     private var uninstallSkip = 0
+    private val uninstalledPkgs = ArrayList<String>()
     private var batchRunning = false
     private val selected = LinkedHashSet<String>()
     private val executor = Executors.newSingleThreadExecutor()
@@ -168,6 +169,9 @@ class PickerActivity : Activity() {
                 if (isFinishing || isDestroyed) return@post
                 allApps = list
                 excludePkgs = exclude
+                if (uninstallMode) {
+                    hintView.text = "${list.size} aplikasi terpasang. Ketuk ikon untuk menandai yang mau di-uninstall (bisa banyak), lalu tekan Uninstall. Sistem minta konfirmasi untuk tiap aplikasi."
+                }
                 applyFilter()
             }
         }
@@ -214,6 +218,7 @@ class PickerActivity : Activity() {
         actionBtn.alpha = if (enabled) 1f else 0.4f
         val markedHere = visible.count { selected.contains(it.pkg) }
         btnAll.text = if (visible.isNotEmpty() && markedHere >= visible.size) "Kosongkan" else "Pilih semua"
+        if (uninstallMode) actionBtn.text = if (markedNew > 0) "Uninstall ($markedNew)" else "Uninstall"
     }
 
     private fun onConfirm() {
@@ -283,6 +288,7 @@ class PickerActivity : Activity() {
         uninstallQueue.addAll(selected.toList())
         uninstallOk = 0
         uninstallSkip = 0
+        uninstalledPkgs.clear()
         batchRunning = true
         updateBar()
         nextUninstall()
@@ -299,6 +305,10 @@ class PickerActivity : Activity() {
                 else -> "Tidak ada aplikasi yang di-uninstall"
             }
             toast(msg)
+            if (uninstalledPkgs.isNotEmpty()) {
+                AppCleanup.purge(applicationContext, uninstalledPkgs)
+                uninstalledPkgs.clear()
+            }
             selected.clear()
             loadApps()
             return
@@ -321,7 +331,12 @@ class PickerActivity : Activity() {
         val pkg = uninstallingPkg
         uninstallingPkg = null
         if (pkg != null) {
-            if (isInstalled(pkg)) uninstallSkip++ else uninstallOk++
+            if (isInstalled(pkg)) {
+                uninstallSkip++
+            } else {
+                uninstallOk++
+                uninstalledPkgs.add(pkg)
+            }
             selected.remove(pkg)
             allApps = allApps.filter { it.pkg != pkg }
             applyFilter()

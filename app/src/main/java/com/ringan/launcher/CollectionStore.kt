@@ -67,4 +67,12 @@ class CollectionStore(context: Context) {
     fun removeApp(id: String, pkg: String) {
         save(all().map { if (it.id == id) it.copy(apps = it.apps - pkg) else it })
     }
+
+    /** Buang beberapa paket dari semua koleksi (dipakai setelah aplikasi di-uninstall). */
+    fun removeApps(pkgs: Set<String>) {
+        if (pkgs.isEmpty()) return
+        val cur = all()
+        if (cur.none { c -> c.apps.any { it in pkgs } }) return
+        save(cur.map { c -> c.copy(apps = c.apps.filter { it !in pkgs }) })
+    }
 }

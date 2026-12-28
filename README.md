@@ -1,9 +1,15 @@
-# Launcher Ringan v1.7
+# Launcher Ringan v1.8
 
-Launcher Android super ringan (APK ± 199 KB) — tanpa iklan, tanpa internet, tanpa pelacakan.
+Launcher Android super ringan (APK ± 200 KB) — tanpa iklan, tanpa internet, tanpa pelacakan.
 Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min Android 8.0 (API 26), target Android 14 (API 34).
 
 ---
+
+## Perubahan v1.8
+
+- **Layar Uninstall lebih jelas**: di atas daftar tertulis jumlah aplikasi terpasang (mis. *58 aplikasi terpasang*), dan tombolnya mengikuti jumlah yang ditandai — *Uninstall (3)*. Baris **Pengaturan → Uninstall aplikasi** juga menampilkan jumlah aplikasi terpasang.
+- **Bersih-bersih otomatis setelah uninstall**: setiap aplikasi yang berhasil dihapus langsung dibuang dari data launcher — keanggotaan koleksi manual, daftar *Aplikasi tersembunyi*, *Pengecualian auto kolek*, anggota tambahan folder otomatis, dan slot dock yang berisi aplikasi itu (slotnya kembali jadi ＋). Jadi tidak ada entri hantu yang menumpuk di penyimpanan.
+- Versi naik ke **1.8 (versionCode 9)**, 25 unit test tetap lulus.
 
 ## Perubahan v1.7
 
@@ -76,7 +82,7 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 | **Wallpaper tidak berubah** | Layar utama memakai tema transparan (`windowShowWallpaper`) sehingga wallpaper sistem yang ada langsung terlihat dan **tidak pernah disentuh** secara bawaan. Opsi *Ganti wallpaper saat launcher aktif* (bawaan: MATI) + tombol *Pilih gambar* / *Terapkan sekarang* hanya mengganti wallpaper kalau kamu menyalakannya sendiri. |
 | **Pencarian di dalam koleksi** | Kolom *Cari di koleksi…* di setiap koleksi (manual & folder otomatis) — cocok nama aplikasi atau nama paket, tidak peka huruf besar/kecil; subjudul menampilkan jumlah yang cocok. |
 | **Uninstall aplikasi (1 atau pilih banyak)** | Tahan-lama aplikasi → *Uninstall aplikasi* (satu aplikasi). Untuk banyak sekaligus: **Pengaturan → Uninstall aplikasi** atau di koleksi **⋮ → Uninstall aplikasi…** → tandai (ada cari & *Pilih semua*) → **Uninstall**; sistem minta konfirmasi tiap aplikasi, sisanya tetap terpasang, lalu muncul ringkasan hasil. |
-| Super ringan | ± 199 KB, 1 file dex, 1 library (RecyclerView), tanpa permission INTERNET, tanpa iklan, tanpa SDK pihak ketiga. |
+| Super ringan | ± 200 KB, 1 file dex, 1 library (RecyclerView), tanpa permission INTERNET, tanpa iklan, tanpa SDK pihak ketiga. |
 
 ### Fitur pendukung
 - **Dock bawah**: 5 aplikasi utama, tiap slot bisa aplikasi atau koleksi (lihat bagian Cara pakai).
@@ -93,7 +99,7 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 
 ## 2. Cara pasang
 
-1. Salin `LauncherRingan-v1.7.apk` ke HP.
+1. Salin `LauncherRingan-v1.8.apk` ke HP.
 2. Buka file APK → izinkan "Instal aplikasi dari sumber ini" untuk aplikasi File Manager / browser yang kamu pakai.
 3. Setelah terpasang, buka **Launcher Ringan** dari daftar aplikasi.
 4. Saat muncul dialog *Aktifkan Launcher Ringan?* → **Atur sekarang** → pilih **Launcher Ringan** sebagai aplikasi Home.
@@ -170,6 +176,7 @@ LauncherRingan/
         │   ├── ApkFinderActivity.kt    # cari file .apk di Download + pasang
         │   ├── ApkAdapter.kt
         │   ├── Ui.kt                   # helper dialog / toast / buka aplikasi / uninstall / minta launcher default
+        │   ├── AppCleanup.kt           # bersihkan data sisa setelah aplikasi di-uninstall
         │   └── Prefs.kt
         ├── main/res/                   # layout, drawable vektor, styles, ikon adaptif
         └── test/java/.../GridBuilderTest.kt     # 13 unit test logika auto kolek, urutan, search, hidden, pengecualian, anggota tambahan
@@ -192,9 +199,9 @@ Catatan kunci: APK ini ditandatangani dengan keystore pribadi `keystore/launcher
 
 ## 7. Hasil verifikasi
 
-- APK release v1.7: **204.164 byte (± 199 KB)**, ditandatangani, zipaligned, R8 + shrink resources aktif.
+- APK release v1.8: **204.928 byte (± 200 KB)**, ditandatangani, zipaligned, R8 + shrink resources aktif.
 - Izin di APK: hanya `SET_WALLPAPER`, `REQUEST_INSTALL_PACKAGES` (tidak ada INTERNET).
-- `aapt2 dump badging`: package `com.ringan.launcher`, versionCode 8, versionName 1.7, minSdk 26, targetSdk 34, label *Launcher Ringan*, komponen `launcher` terdaftar.
+- `aapt2 dump badging`: package `com.ringan.launcher`, versionCode 9, versionName 1.8, minSdk 26, targetSdk 34, label *Launcher Ringan*, komponen `launcher` terdaftar.
 - 6 activity ada di `classes.dex`: MainActivity, CollectionActivity, PickerActivity, SettingsActivity, ApkFinderActivity, DockPickActivity. Resource dock (`id/dock`, `layout/activity_dock_pick`, `layout/item_dock_pick`, `drawable/ic_add`) ada di APK — kotak latar `bg_dock` sudah dihapus.
 - Unit test: 25/25 lulus (14 test GridBuilder, 6 test PickerFilter, 5 test DockStore).
 
