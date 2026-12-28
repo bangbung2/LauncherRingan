@@ -45,5 +45,6 @@
         <activity android:name=".PickerActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".ApkFinderActivity" android:exported="false" />
+        <activity android:name=".DockPickActivity" android:exported="false" />
     </application>
 </manifest>

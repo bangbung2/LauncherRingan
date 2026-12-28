@@ -1,24 +1,69 @@
-# Launcher Ringan v1.0
+# Launcher Ringan v1.5
 
-Launcher Android super ringan (APK ± 186 KB) — tanpa iklan, tanpa internet, tanpa pelacakan.
+Launcher Android super ringan (APK ± 194 KB) — tanpa iklan, tanpa internet, tanpa pelacakan.
 Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min Android 8.0 (API 26), target Android 14 (API 34).
 
 ---
+
+## Perubahan v1.5
+
+- **5 aplikasi utama di bagian bawah layar awal (dock), dan tiap slot bisa diatur.** Di bawah titik halaman sekarang ada satu baris berisi 5 slot. Ketuk slot yang masih kosong (ikon ＋) untuk memilih isinya.
+- **Isi slot bebas: aplikasi atau koleksi.** Di layar pemilih ada 3 kelompok: *Koleksi* (koleksi manual), *Folder otomatis (auto kolek)*, dan *Aplikasi*; semuanya urut A–Z dan ada kolom *Cari aplikasi…* untuk menyaring. Ketuk salah satu → slot langsung terisi.
+  - Pilih **aplikasi** → ketuk = buka aplikasi.
+  - Pilih **koleksi / folder otomatis** → slot menampilkan pratinjau ikon anggota seperti folder di grid; ketuk = buka foldernya.
+- **Atur ulang / kosongkan**: tahan-lama slot (atau tahan-lama ikon ＋) → *Pilih aplikasi atau koleksi…* / *Kosongkan slot*. Slot kosong tetap tampil sebagai ＋ supaya gampang diisi lagi.
+- Dock ikut menyesuaikan saat pencarian dipakai: isi slot tidak berubah (tetap diambil dari daftar lengkap), dan aplikasi yang sedang disembunyikan tidak bisa dipakai di dock (kalau disembunyikan setelah dipilih, slotnya jadi kosong).
+- Dock memakai tema gelap transparan sama seperti grid; tinggi 74dp, 5 slot sama lebar, ikon + label 1 baris. Semua pilihan disimpan di perangkat (`dock` di SharedPreferences), jadi bertahan setelah launcher ditutup.
+- Versi naik ke **1.5 (versionCode 6)**, 23 unit test (5 test baru untuk penyimpanan dock: baca kosong, bolak-balik simpan-baca, tepat 5 slot walau kurang/lebih, prefix tanpa isi dianggap kosong).
+
+## Perubahan v1.4
+
+- **Koleksi selalu di halaman awal.** Saat *Urutkan otomatis sesuai abjad* NYALA, folder/koleksi (manual maupun folder otomatis) diletakkan paling depan — urut A–Z — baru setelah itu aplikasi lepas urut A–Z. Jadi koleksi tidak lagi tercampur di halaman belakang.
+- Konsekuensinya urutan saat abjad nyala = sama seperti saat abjad mati, hanya saja aplikasi lepasnya urut A–Z (bukan waktu pasang).
+- Versi naik ke **1.4 (versionCode 5)**, 18 unit test (14 GridBuilder + 4 PickerFilter).
+
+## Perubahan v1.3
+
+- **Folder otomatis sekarang bisa ditambahi aplikasi pilihan sendiri.** Buka folder otomatis → **⋮ → Tambah aplikasi** → tandai aplikasi (ada kolom cari) → **Tambah ke folder**. Aplikasi yang sudah ada di folder itu tidak ditampilkan lagi di daftar, sama seperti koleksi manual.
+- Anggota tambahan disimpan per folder otomatis (mis. folder *Sosial & Chat*, atau folder kata seperti *Google*) dan tetap ada setelah launcher ditutup. Aplikasi yang ditambahkan ke sebuah folder otomatis otomatis keluar dari folder otomatis asalnya, jadi tidak muncul dua kali; kalau aplikasi itu ada di koleksi manual, koleksi manual tetap yang dipakai.
+- Menu ⋮ folder otomatis sekarang: **Tambah aplikasi** / **Keluarkan semua dari folder ini** / **Matikan auto kolek**.
+- *Keluarkan dari folder otomatis* dan *Pindahkan ke koleksi lain…* juga membersihkan anggota tambahan itu.
+- Versi naik ke **1.3 (versionCode 4)**, 17 unit test (13 GridBuilder + 4 PickerFilter).
+
+## Perubahan v1.2
+
+- **Folder auto kolek sekarang bisa dikelola.** Di dalam folder otomatis, tahan-lama sebuah aplikasi:
+  - *Keluarkan dari folder otomatis* → aplikasi itu jadi aplikasi biasa di layar utama (tidak ikut auto kolek lagi).
+  - *Pindahkan ke koleksi lain…* → pindahkan ke koleksi manual yang sudah ada atau buat koleksi baru.
+- **Menu ⋮ di folder otomatis**: *Keluarkan semua dari folder ini* (folder otomatis dibubarkan, semua anggotanya jadi aplikasi biasa) dan *Matikan auto kolek*.
+- **Pengaturan → Pengecualian auto kolek**: lihat daftar aplikasi yang dikeluarkan dari folder otomatis, hapus centang untuk mengembalikannya ke folder otomatis.
+- Daftar aplikasi yang dikecualikan disimpan di perangkat (`auto_excluded`), jadi tetap berlaku setelah launcher ditutup.
+
+## Perubahan v1.1
+
+- **Tambah aplikasi khusus lewat menu ⋮**: satu-satunya jalan untuk menambah aplikasi ke koleksi adalah **buka foldernya → ⋮ → Tambah aplikasi**. Semua pintu masuk lain yang terlihat di layar dihapus: baris *Pilih aplikasi untuk koleksi* di Pengaturan, *Tambah ke koleksi…* di tahan-lama aplikasi, dan *Tambah aplikasi* di tahan-lama folder layar utama. (Membuat koleksi baru tetap dari **Pengaturan → Kelola koleksi → ＋ Buat koleksi baru…**.)
+- **Anggota lama tidak muncul lagi**: saat menambah aplikasi ke koleksi yang sudah ada, aplikasi yang sudah jadi anggota koleksi itu tidak ditampilkan di daftar pemilih (tidak bisa ditandai dua kali). Anggota lama tetap tersimpan dan tetap dihitung di koleksi.
+- **Pencarian di layar pemilih**: kolom *Cari aplikasi…* di atas daftar; pencarian tidak peka huruf besar/kecil dan bekerja bersama aturan sembunyikan di atas. Tombol *Pilih semua / Kosongkan* hanya berlaku untuk aplikasi yang sedang tampil (hasil pencarian).
+- Pesan kosong yang jelas: "Semua aplikasi sudah ada di koleksi ini." atau "Tidak ada aplikasi yang cocok dengan …".
+- Versi naik ke **1.1 (versionCode 2)**, 10 unit test (6 lama + 4 baru untuk aturan daftar pemilih).
+- (v1.2: 13 unit test — 3 test baru untuk pengecualian auto kolek.)
 
 ## 1. Fitur (sesuai permintaan)
 
 | Permintaan | Implementasi |
 |---|---|
 | Launcher ringan, auto susun, **tidak ada halaman kosong** | Layar utama = grid berhalaman. Jumlah halaman dihitung dari jumlah item (`ceil(item / kolom×baris)`), jadi halaman kosong mustahil ada. Kalau aplikasi dihapus/di-uninstall, sisanya otomatis merapat. Jumlah kolom (4–5) dan baris (4–6) menyesuaikan ukuran layar. |
-| **Auto kolek aplikasi sejenis** (bisa diaktifkan) | Toggle *Auto kolek aplikasi sejenis* di Pengaturan (bawaan: NYALA). Aplikasi dikelompokkan ke folder otomatis: Keuangan, Sosial & Chat, Belanja, Transportasi, Kesehatan, Produktivitas, Berita & Baca, Streaming & TV, Pendidikan, Game, Foto & Video, Musik & Audio, Utilitas. Sisa aplikasi yang 3+ berbagi kata depan sama (mis. "Google …", "Samsung …") juga dikelompokkan. Kategori hanya jadi folder kalau anggotanya ≥ 2. |
-| **Auto susun sesuai abjad** (bisa diaktifkan) | Toggle *Urutkan otomatis sesuai abjad* (bawaan: NYALA) → semua item (aplikasi + folder) diurutkan A–Z memakai aturan bahasa perangkat. Kalau dimatikan: folder di depan (A–Z), lalu aplikasi yang terbaru dipasang lebih dulu. |
+| **Auto kolek aplikasi sejenis** (bisa diaktifkan) | Toggle *Auto kolek aplikasi sejenis* di Pengaturan (bawaan: NYALA). Folder otomatis bisa dikelola: menu ⋮ → **Tambah aplikasi** (pilih aplikasi + cari) / *Keluarkan semua dari folder ini* / *Matikan auto kolek*; tahan-lama aplikasi → *Keluarkan dari folder otomatis* / *Pindahkan ke koleksi lain…*; daftar pengecualian ada di Pengaturan → *Pengecualian auto kolek*. Aplikasi dikelompokkan ke folder otomatis: Keuangan, Sosial & Chat, Belanja, Transportasi, Kesehatan, Produktivitas, Berita & Baca, Streaming & TV, Pendidikan, Game, Foto & Video, Musik & Audio, Utilitas. Sisa aplikasi yang 3+ berbagi kata depan sama (mis. "Google …", "Samsung …") juga dikelompokkan. Kategori hanya jadi folder kalau anggotanya ≥ 2. |
+| **Auto susun sesuai abjad** (bisa diaktifkan) | Toggle *Urutkan otomatis sesuai abjad* (bawaan: NYALA) → **folder/koleksi selalu di depan (halaman awal), urut A–Z**, lalu aplikasi lepas urut A–Z memakai aturan bahasa perangkat. Kalau dimatikan: folder di depan (A–Z), lalu aplikasi yang terbaru dipasang lebih dulu. |
+| **5 aplikasi utama di bawah, bisa diatur (bisa aplikasi / koleksi)** | Baris **dock 5 slot** di bawah grid (setelah titik halaman). Ketuk slot kosong (＋) → pilih dari daftar *Koleksi* / *Folder otomatis* / *Aplikasi* (urut A–Z, ada kolom cari). Slot berisi aplikasi → ketuk untuk buka aplikasinya; berisi koleksi → tampil pratinjau ikon anggota dan ketuk untuk membuka foldernya. Tahan-lama slot → *Pilih aplikasi atau koleksi…* / *Kosongkan slot*. Pilihan tersimpan di perangkat. |
 | **Search apk** | Kolom cari di bagian atas layar utama: hasil muncul datar (termasuk aplikasi yang tersembunyi di dalam folder), cocok berdasarkan nama aplikasi atau nama paket. Ditambah menu **Pengaturan → Cari file APK**: mencari file `.apk` di folder Download (lewat MediaStore) dan bisa langsung dipasang. |
-| **Pilih apk untuk kolek dengan ikon kecil + tandai dulu** | Menu **Pengaturan → Pilih aplikasi untuk koleksi** (atau tahan-lama sebuah aplikasi → *Tambah ke koleksi…*). Semua aplikasi tampil dengan ikon kecil 34dp + centang; ketuk untuk menandai (bisa banyak, ada tombol *Pilih semua / Kosongkan*). Setelah selesai tekan **Tambah ke koleksi** → pilih koleksi yang ada atau **＋ Koleksi baru…**. |
+| **Pilih apk untuk kolek dengan ikon kecil + tandai dulu** | Dibuka dari **folder koleksi → ⋮ → Tambah aplikasi**, atau saat membuat koleksi baru (**Pengaturan → Kelola koleksi → ＋ Buat koleksi baru…**). Semua aplikasi tampil dengan ikon kecil 34dp + centang; ketuk untuk menandai (bisa banyak, ada tombol *Pilih semua / Kosongkan*). Setelah selesai tekan **Simpan** (koleksi lama) / **Tambah ke koleksi** (koleksi baru). Ada **kolom pencarian** di atas daftar. Saat menambah ke koleksi yang sudah ada, **aplikasi yang sudah jadi anggota tidak muncul lagi** di daftar. |
 | **Wallpaper tidak berubah** | Layar utama memakai tema transparan (`windowShowWallpaper`) sehingga wallpaper sistem yang ada langsung terlihat dan **tidak pernah disentuh** secara bawaan. Opsi *Ganti wallpaper saat launcher aktif* (bawaan: MATI) + tombol *Pilih gambar* / *Terapkan sekarang* hanya mengganti wallpaper kalau kamu menyalakannya sendiri. |
-| Super ringan | 186 KB, 1 file dex (284 KB), 1 library (RecyclerView), tanpa permission INTERNET, tanpa iklan, tanpa SDK pihak ketiga. |
+| Super ringan | ± 194 KB, 1 file dex, 1 library (RecyclerView), tanpa permission INTERNET, tanpa iklan, tanpa SDK pihak ketiga. |
 
 ### Fitur pendukung
-- **Koleksi manual**: buat, ubah nama, hapus, kelola isi (centang/uncentang), keluarkan aplikasi dari koleksi (tahan-lama di dalam koleksi).
+- **Dock bawah**: 5 aplikasi utama, tiap slot bisa aplikasi atau koleksi (lihat bagian Cara pakai).
+- **Koleksi manual**: buat, ubah nama, hapus lewat menu ⋮ di dalam koleksi; tambah aplikasi lewat **⋮ → Tambah aplikasi** (aplikasi yang sudah jadi anggota disembunyikan, ada kolom cari); keluarkan aplikasi dari koleksi dengan tahan-lama di dalam koleksi.
 - **Folder preview 2×2** ikon anggota di layar utama; folder kosong memakai ikon folder.
 - **Sembunyikan aplikasi**: tahan-lama aplikasi → *Sembunyikan aplikasi*; tampilkan lagi di **Pengaturan → Aplikasi tersembunyi**.
 - **Info aplikasi**: tahan-lama → *Info aplikasi*.
@@ -31,7 +76,7 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 
 ## 2. Cara pasang
 
-1. Salin `LauncherRingan-v1.0.apk` ke HP.
+1. Salin `LauncherRingan-v1.5.apk` ke HP.
 2. Buka file APK → izinkan "Instal aplikasi dari sumber ini" untuk aplikasi File Manager / browser yang kamu pakai.
 3. Setelah terpasang, buka **Launcher Ringan** dari daftar aplikasi.
 4. Saat muncul dialog *Aktifkan Launcher Ringan?* → **Atur sekarang** → pilih **Launcher Ringan** sebagai aplikasi Home.
@@ -47,8 +92,10 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 - **Buka aplikasi**: ketuk ikon. **Buka koleksi**: ketuk folder. **Menu aplikasi/folder**: tahan-lama.
 - **Cari**: ketuk kolom "Cari aplikasi…" di atas, ketik nama. Hasil langsung tersaring (termasuk isi folder). Kosongkan untuk kembali.
 - **Pindah halaman**: geser kiri/kanan; titik di bawah menunjukkan posisi.
-- **Membuat koleksi**: Pengaturan → *Pilih aplikasi untuk koleksi* → tandai ikon kecil → *Tambah ke koleksi* → *＋ Koleksi baru…* → beri nama.
-- **Mengedit koleksi**: buka foldernya → tombol *＋ Tambah aplikasi* atau menu ⋮ → *Kelola isi koleksi* (anggota lama sudah tercentang) → *Simpan*.
+- **Mengisi 5 aplikasi utama (dock bawah)**: ketuk slot kosong bertanda ＋ di baris paling bawah → pilih *Koleksi* / *Folder otomatis* / *Aplikasi* (bisa dicari dulu) → slot langsung terisi. Ganti isi: tahan-lama slotnya → *Pilih aplikasi atau koleksi…*. Kosongkan: tahan-lama slot → *Kosongkan slot*.
+- **Membuat koleksi**: Pengaturan → *Kelola koleksi* → *＋ Buat koleksi baru…* → tandai ikon kecil → *Tambah ke koleksi* → beri nama.
+- **Menambah / mengedit koleksi**: buka foldernya → menu **⋮ → Tambah aplikasi** → ketuk ikon yang mau ditambahkan (bisa dicari lewat kolom *Cari aplikasi…*; anggota lama tidak ditampilkan lagi) → **Simpan**.
+- **Menambah aplikasi ke folder otomatis**: buka folder otomatis → menu **⋮ → Tambah aplikasi** → tandai → **Tambah ke folder**. Tahan-lama aplikasi di folder otomatis untuk *Keluarkan dari folder otomatis* / *Pindahkan ke koleksi lain…*; menu ⋮ juga punya *Keluarkan semua dari folder ini* dan *Matikan auto kolek*.
 - **Wallpaper**: Pengaturan → bagian WALLPAPER → *Pilih gambar* → nyalakan *Ganti wallpaper saat launcher aktif* (atau tekan *Terapkan sekarang*).
 
 ### Arti toggle di Pengaturan
@@ -56,7 +103,7 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 | Toggle | Bawaan | Efek |
 |---|---|---|
 | Auto kolek aplikasi sejenis | NYALA | Mengelompokkan aplikasi sejenis ke folder otomatis. Mati = semua aplikasi tampil lepas (koleksi manual tetap tampil). |
-| Urutkan otomatis sesuai abjad | NYALA | A–Z untuk semua item. Mati = folder di depan, lalu aplikasi terbaru dipasang lebih dulu. |
+| Urutkan otomatis sesuai abjad | NYALA | Folder/koleksi di depan (A–Z, tetap di halaman awal), lalu aplikasi lepas A–Z. Mati = folder di depan, lalu aplikasi terbaru dipasang lebih dulu. |
 | Ganti wallpaper saat launcher aktif | MATI | Mati = wallpaper sistem tidak pernah disentuh. Nyalakan + pilih gambar = wallpaper diganti (hanya wallpaper utama, lock screen tidak diubah). |
 
 ---
@@ -83,7 +130,10 @@ LauncherRingan/
     └── src/
         ├── main/AndroidManifest.xml
         ├── main/java/com/ringan/launcher/
-        │   ├── MainActivity.kt         # layar utama: pager grid, search, dots, menu tahan-lama
+        │   ├── MainActivity.kt         # layar utama: pager grid, search, dots, dock 5 slot, menu tahan-lama
+        │   ├── DockStore.kt            # simpan 5 slot dock (app:/folder:)
+        │   ├── DockPickActivity.kt      # pemilih isi slot: koleksi / folder otomatis / aplikasi + cari
+        │   ├── CellBinder.kt           # binder ikon sel (dipakai grid dan dock)
         │   ├── PageAdapter.kt          # 1 item RecyclerView = 1 halaman penuh (tanpa halaman kosong)
         │   ├── GridBuilder.kt          # aturan susun: folder manual + auto kolek + urutan
         │   ├── AutoCollect.kt          # kamus kategori + pengelompokan kata depan
@@ -92,7 +142,9 @@ LauncherRingan/
         │   ├── IconLoader.kt           # muat ikon di latar belakang + LruCache
         │   ├── CollectionActivity.kt   # isi folder koleksi
         │   ├── AppGridAdapter.kt
-        │   ├── PickerActivity.kt       # pilih banyak aplikasi (ikon kecil) → koleksi
+        │   ├── PickerActivity.kt       # pilih banyak aplikasi (ikon kecil + cari) → koleksi
+        │   ├── PickerFilter.kt        # aturan sembunyikan anggota lama + saring pencarian
+        │   ├── AutoExtraStore.kt       # anggota tambahan pilihan pengguna untuk folder otomatis
         │   ├── PickerAdapter.kt
         │   ├── SettingsActivity.kt     # semua toggle + kelola koleksi + tersembunyi
         │   ├── WallpaperHelper.kt      # hanya jalan kalau diizinkan pengguna
@@ -101,7 +153,9 @@ LauncherRingan/
         │   ├── Ui.kt                   # helper dialog / toast / buka aplikasi / minta launcher default
         │   └── Prefs.kt
         ├── main/res/                   # layout, drawable vektor, styles, ikon adaptif
-        └── test/java/.../GridBuilderTest.kt   # 6 unit test logika auto kolek, urutan, search, hidden
+        └── test/java/.../GridBuilderTest.kt     # 13 unit test logika auto kolek, urutan, search, hidden, pengecualian, anggota tambahan
+        └── test/java/.../PickerFilterTest.kt  # 4 unit test aturan daftar pemilih
+        └── test/java/.../DockStoreTest.kt     # 5 unit test penyimpanan dock
 ```
 
 ## 6. Build ulang
@@ -110,7 +164,7 @@ Prasyarat: JDK 17, Android SDK Platform 34 + Build-Tools 34.0.0.
 
 ```bash
 ./gradlew assembleRelease        # hasil: app/build/outputs/apk/release/app-release.apk
-./gradlew testReleaseUnitTest    # 6 unit test
+./gradlew testReleaseUnitTest    # 23 unit test
 ```
 
 Atau buka folder `LauncherRingan` di Android Studio (Ladybug / Giraffe+ dengan JDK 17) lalu *Build → Generate Signed App Bundle / APK*.
@@ -119,11 +173,11 @@ Catatan kunci: APK ini ditandatangani dengan keystore pribadi `keystore/launcher
 
 ## 7. Hasil verifikasi
 
-- APK release: **186.060 byte (± 182 KB)**, ditandatangani, zipaligned, R8 + shrink resources aktif.
+- APK release v1.5: **198.848 byte (± 194 KB)**, ditandatangani, zipaligned, R8 + shrink resources aktif.
 - Izin di APK: hanya `SET_WALLPAPER`, `REQUEST_INSTALL_PACKAGES` (tidak ada INTERNET).
-- `aapt2 dump badging`: package `com.ringan.launcher`, minSdk 26, targetSdk 34, label *Launcher Ringan*, komponen `launcher` terdaftar.
-- 5 activity ada di `classes.dex`: MainActivity, CollectionActivity, PickerActivity, SettingsActivity, ApkFinderActivity.
-- Unit test: 6/6 lulus (kategori auto kolek, folder tanpa duplikasi, tidak ada halaman kosong, urutan saat abjad mati, aplikasi tersembunyi, search datar termasuk isi folder, koleksi manual menang atas auto kolek).
+- `aapt2 dump badging`: package `com.ringan.launcher`, versionCode 6, versionName 1.5, minSdk 26, targetSdk 34, label *Launcher Ringan*, komponen `launcher` terdaftar.
+- 6 activity ada di `classes.dex`: MainActivity, CollectionActivity, PickerActivity, SettingsActivity, ApkFinderActivity, DockPickActivity. Resource dock (`id/dock`, `layout/activity_dock_pick`, `layout/item_dock_pick`, `drawable/ic_add`, `drawable/bg_dock`) ada di APK.
+- Unit test: 23/23 lulus (14 test GridBuilder, 4 test PickerFilter, 5 test DockStore).
 
 ## 8. Batasan yang perlu diketahui
 
@@ -131,4 +185,5 @@ Catatan kunci: APK ini ditandatangani dengan keystore pribadi `keystore/launcher
 - **Pencarian file APK** hanya memindai file yang terindeks MediaStore (umumnya folder Download). File di folder lain / kartu SD yang tidak terindeks tidak muncul.
 - **Ganti wallpaper** hanya mengganti wallpaper utama (FLAG_SYSTEM), bukan lock screen.
 - Tampilan memakai tema gelap; ikon & label di layar utama berwarna putih dengan bayangan agar terbaca di wallpaper terang maupun gelap.
+- **Dock bawah** berisi maksimal 5 slot (tidak bisa digeser atau ditukar posisinya; atur ulang tiap slot lewat tahan-lama). Isi dock mengikuti aplikasi/koleksi yang ada di layar utama — kalau aplikasi dihapus atau disembunyikan, slot itu kembali kosong (＋).
 - Tidak ada drag-and-drop untuk mengubah urutan manual (urutan diatur oleh toggle abjad / waktu pasang).

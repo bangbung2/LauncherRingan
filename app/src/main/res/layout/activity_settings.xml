@@ -134,13 +134,16 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/rowPick"
+            android:id="@+id/rowAutoExcluded"
             style="@style/Row"
             android:background="?android:attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true">
-            <TextView style="@style/RowTitle" android:text="Pilih aplikasi untuk koleksi" />
-            <TextView style="@style/RowDesc" android:text="Ikon kecil, tandai banyak aplikasi dulu, baru masukkan ke koleksi." />
+            <TextView style="@style/RowTitle" android:text="Pengecualian auto kolek" />
+            <TextView
+                android:id="@+id/rowAutoDesc"
+                style="@style/RowDesc"
+                android:text="Tidak ada aplikasi yang dikeluarkan dari folder otomatis" />
         </LinearLayout>
 
         <!-- ===== LAINNYA ===== -->
@@ -185,7 +188,7 @@
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
             android:paddingTop="24dp"
-            android:text="Launcher Ringan 1.0 · tanpa internet · tanpa iklan · tanpa pelacakan"
+            android:text="Launcher Ringan 1.5 · tanpa internet · tanpa iklan · tanpa pelacakan"
             android:textColor="@color/text2"
             android:textSize="12sp" />
     </LinearLayout>

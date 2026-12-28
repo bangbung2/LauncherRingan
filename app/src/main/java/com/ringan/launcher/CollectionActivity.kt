@@ -1,12 +1,12 @@
 package com.ringan.launcher
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
-import android.widget.Button
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.recyclerview.widget.GridLayoutManager
@@ -15,7 +15,12 @@ import java.text.Collator
 import java.util.Locale
 import java.util.concurrent.Executors
 
-/** Isi sebuah folder koleksi (manual atau hasil auto kolek). */
+/**
+ * Isi sebuah folder koleksi (manual atau hasil auto kolek).
+ * - Koleksi manual: menu ⋮ → Tambah aplikasi / Ubah nama / Hapus koleksi.
+ * - Folder otomatis (auto kolek): tiap aplikasi bisa dikeluarkan dari folder (jadi aplikasi biasa)
+ *   atau dipindahkan ke koleksi manual; menu ⋮ bisa mengosongkan folder atau mematikan auto kolek.
+ */
 class CollectionActivity : Activity() {
 
     private lateinit var store: CollectionStore
@@ -24,11 +29,11 @@ class CollectionActivity : Activity() {
     private lateinit var titleView: TextView
     private lateinit var subtitleView: TextView
     private lateinit var emptyView: TextView
-    private lateinit var btnAdd: Button
     private lateinit var btnMenu: ImageButton
 
     private var collectionId: String? = null
     private var readOnly = false
+    private var autoId: String? = null
     private var autoName = ""
     private var autoPkgs: List<String> = emptyList()
     private var apps: List<AppEntry> = emptyList()
@@ -43,13 +48,13 @@ class CollectionActivity : Activity() {
         store = CollectionStore(this)
         collectionId = intent.getStringExtra("collection_id")
         readOnly = intent.getBooleanExtra("auto", false)
+        autoId = intent.getStringExtra("auto_id")
         autoName = intent.getStringExtra("auto_name") ?: ""
         autoPkgs = intent.getStringArrayListExtra("auto_pkgs") ?: emptyList()
 
         titleView = findViewById(R.id.title)
         subtitleView = findViewById(R.id.subtitle)
         emptyView = findViewById(R.id.empty)
-        btnAdd = findViewById(R.id.btnAdd)
         btnMenu = findViewById(R.id.btnMenu)
         grid = findViewById(R.id.grid)
 
@@ -58,16 +63,7 @@ class CollectionActivity : Activity() {
         grid.adapter = adapter
 
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
-
-        if (readOnly) {
-            btnAdd.visibility = View.GONE
-            btnMenu.visibility = View.GONE
-        } else {
-            btnAdd.setOnClickListener {
-                startActivity(Intent(this, PickerActivity::class.java).putExtra("collection_id", collectionId))
-            }
-            btnMenu.setOnClickListener { showMenu() }
-        }
+        btnMenu.setOnClickListener { if (readOnly) showAutoMenu() else showMenu() }
     }
 
     override fun onResume() {
@@ -81,9 +77,11 @@ class CollectionActivity : Activity() {
         executor.shutdownNow()
     }
 
+    // ---------- Menu koleksi manual ----------
+
     private fun showMenu() {
         val id = collectionId ?: return
-        val options = arrayOf("Kelola isi koleksi", "Ubah nama", "Hapus koleksi")
+        val options = arrayOf("Tambah aplikasi", "Ubah nama", "Hapus koleksi")
         alertBuilder(this).setTitle(titleView.text).setItems(options) { _, which ->
             when (which) {
                 0 -> startActivity(Intent(this, PickerActivity::class.java).putExtra("collection_id", id))
@@ -104,9 +102,58 @@ class CollectionActivity : Activity() {
         }.show()
     }
 
+    // ---------- Menu folder otomatis (auto kolek) ----------
+
+    private fun showAutoMenu() {
+        val options = arrayOf("Tambah aplikasi", "Keluarkan semua dari folder ini", "Matikan auto kolek")
+        alertBuilder(this).setTitle(titleView.text).setItems(options) { _, which ->
+            when (which) {
+                0 -> addAppsToAutoFolder()
+                1 -> alertBuilder(this)
+                    .setTitle("Keluarkan semua?")
+                    .setMessage("Semua aplikasi di folder otomatis ini akan dikeluarkan dan jadi aplikasi biasa di layar utama. Auto kolek tetap nyala untuk aplikasi lain.")
+                    .setPositiveButton("Keluarkan semua") { _, _ ->
+                        val prefs = Prefs.get(this)
+                        val set = HashSet(prefs.getStringSet(KEY_AUTO_EXCLUDED, emptySet()) ?: emptySet())
+                        set.addAll(apps.map { it.pkg })
+                        prefs.edit().putStringSet(KEY_AUTO_EXCLUDED, set).apply()
+                        autoId?.let { AutoExtraStore.clear(this, it) }
+                        toast("Semua aplikasi dikeluarkan dari folder otomatis")
+                        load()
+                    }
+                    .setNegativeButton("Batal", null)
+                    .show()
+                2 -> {
+                    Prefs.get(this).edit().putBoolean("auto_collect", false).apply()
+                    toast("Auto kolek dimatikan")
+                    finish()
+                }
+            }
+        }.show()
+    }
+
+    /** Buka layar pemilih untuk menambah aplikasi ke folder otomatis ini. */
+    private fun addAppsToAutoFolder() {
+        val fid = autoId ?: return
+        val i = Intent(this, PickerActivity::class.java)
+        i.putExtra("auto_folder_id", fid)
+        i.putExtra("auto_folder_name", autoName)
+        i.putStringArrayListExtra("auto_folder_pkgs", ArrayList(apps.map { it.pkg }))
+        startActivity(i)
+    }
+
+    // ---------- Aksi aplikasi ----------
+
     private fun onAppLong(app: AppEntry) {
         if (readOnly) {
-            alertBuilder(this).setTitle(app.label).setItems(arrayOf("Buka")) { _, _ -> openApp(this, app) }.show()
+            val options = arrayOf("Buka", "Keluarkan dari folder otomatis", "Pindahkan ke koleksi lain…")
+            alertBuilder(this).setTitle(app.label).setItems(options) { _, which ->
+                when (which) {
+                    0 -> openApp(this, app)
+                    1 -> excludeFromAuto(app)
+                    2 -> moveToCollection(app)
+                }
+            }.show()
             return
         }
         val id = collectionId ?: return
@@ -121,6 +168,43 @@ class CollectionActivity : Activity() {
             }
         }.show()
     }
+
+    /** Keluarkan aplikasi dari folder otomatis: dia jadi aplikasi biasa di layar utama. */
+    private fun excludeFromAuto(app: AppEntry) {
+        val prefs = Prefs.get(this)
+        val set = HashSet(prefs.getStringSet(KEY_AUTO_EXCLUDED, emptySet()) ?: emptySet())
+        set.add(app.pkg)
+        prefs.edit().putStringSet(KEY_AUTO_EXCLUDED, set).apply()
+        AutoExtraStore.removeFromAll(this, app.pkg)
+        toast("${app.label} dikeluarkan dari folder otomatis — sekarang jadi aplikasi biasa")
+        load()
+    }
+
+    /** Pindahkan aplikasi dari folder otomatis ke koleksi manual (atau buat koleksi baru). */
+    private fun moveToCollection(app: AppEntry) {
+        val cols = store.all()
+        val names = cols.map { it.name }.toMutableList()
+        names.add("＋ Koleksi baru…")
+        alertBuilder(this).setTitle("Pindahkan ${app.label} ke…").setItems(names.toTypedArray()) { _, which ->
+            if (which == cols.size) {
+                askName(this, "Koleksi baru", "", "Nama koleksi") { n ->
+                    val c = store.create(n, listOf(app.pkg))
+                    AutoExtraStore.removeFromAll(this, app.pkg)
+                    autoPkgs = autoPkgs.filter { it != app.pkg }
+                    toast("${app.label} dipindahkan ke ${c.name}")
+                    load()
+                }
+            } else {
+                store.addApps(cols[which].id, listOf(app.pkg))
+                AutoExtraStore.removeFromAll(this, app.pkg)
+                autoPkgs = autoPkgs.filter { it != app.pkg }
+                toast("${app.label} dipindahkan ke ${cols[which].name}")
+                load()
+            }
+        }.show()
+    }
+
+    // ---------- Data ----------
 
     private fun load() {
         val id = collectionId
@@ -140,8 +224,11 @@ class CollectionActivity : Activity() {
                 target = c.apps.mapNotNull { p -> all.firstOrNull { it.pkg == p } }
                     .sortedWith(compareBy(collator) { it.label })
             } else {
+                val excluded = Prefs.get(ctx).getStringSet(KEY_AUTO_EXCLUDED, emptySet()) ?: emptySet()
+                val extra = autoId?.let { AutoExtraStore.of(ctx, it) } ?: emptyList()
                 title = autoName
-                target = autoPkgs.mapNotNull { p -> all.firstOrNull { it.pkg == p } }
+                target = (autoPkgs + extra).distinct().filter { it !in excluded }
+                    .mapNotNull { p -> all.firstOrNull { it.pkg == p } }
                     .sortedWith(compareBy(collator) { it.label })
             }
             val sig = buildString {
@@ -154,10 +241,21 @@ class CollectionActivity : Activity() {
                 signature = sig
                 apps = target
                 titleView.text = title
-                subtitleView.text = "${target.size} aplikasi"
+                subtitleView.text = "${target.size} aplikasi" + if (readOnly) " · folder otomatis" else ""
                 adapter.submit(target)
                 emptyView.visibility = if (target.isEmpty()) View.VISIBLE else View.GONE
+                if (target.isEmpty()) {
+                    emptyView.text = if (readOnly) {
+                        "Folder otomatis ini sudah kosong.\n\nSemua aplikasinya sudah dikeluarkan dan jadi aplikasi biasa di layar utama. Tekan ⋮ lalu \"Tambah aplikasi\" untuk menambahkan aplikasi ke folder ini."
+                    } else {
+                        getString(R.string.empty_collection)
+                    }
+                }
             }
         }
+    }
+
+    companion object {
+        const val KEY_AUTO_EXCLUDED = "auto_excluded"
     }
 }

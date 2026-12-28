@@ -22,6 +22,7 @@ class SettingsActivity : Activity() {
     private lateinit var swWall: Switch
     private lateinit var tvWall: TextView
     private lateinit var rowHiddenDesc: TextView
+    private lateinit var rowAutoDesc: TextView
 
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -36,6 +37,7 @@ class SettingsActivity : Activity() {
         swWall = findViewById(R.id.swWall)
         tvWall = findViewById(R.id.tvWallInfo)
         rowHiddenDesc = findViewById(R.id.rowHiddenDesc)
+        rowAutoDesc = findViewById(R.id.rowAutoDesc)
 
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
 
@@ -52,10 +54,8 @@ class SettingsActivity : Activity() {
         findViewById<Button>(R.id.btnApplyWall).setOnClickListener { applyWallpaperNow() }
 
         findViewById<View>(R.id.rowCollections).setOnClickListener { showCollections() }
-        findViewById<View>(R.id.rowPick).setOnClickListener {
-            startActivity(Intent(this, PickerActivity::class.java))
-        }
         findViewById<View>(R.id.rowHidden).setOnClickListener { showHidden() }
+        findViewById<View>(R.id.rowAutoExcluded).setOnClickListener { showAutoExcluded() }
         findViewById<View>(R.id.rowDefault).setOnClickListener { requestDefaultLauncher(this) }
         findViewById<View>(R.id.rowApk).setOnClickListener {
             startActivity(Intent(this, ApkFinderActivity::class.java))
@@ -67,6 +67,7 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         updateHiddenDesc()
+        updateAutoDesc()
     }
 
     override fun onDestroy() {
@@ -172,6 +173,43 @@ class SettingsActivity : Activity() {
                         for (i in hidden.indices) if (checked[i]) keep.add(hidden[i])
                         prefs.edit().putStringSet("hidden", keep).apply()
                         updateHiddenDesc()
+                    }
+                    .setNegativeButton("Batal", null)
+                    .show()
+            }
+        }
+    }
+
+    // ---------- Pengecualian auto kolek ----------
+
+    private fun updateAutoDesc() {
+        val n = prefs.getStringSet("auto_excluded", emptySet())?.size ?: 0
+        rowAutoDesc.text = if (n == 0) "Tidak ada aplikasi yang dikeluarkan dari folder otomatis"
+        else "$n aplikasi dikeluarkan dari folder otomatis — ketuk untuk mengembalikan"
+    }
+
+    /** Tampilkan daftar aplikasi yang dikeluarkan dari folder otomatis; hapus centang = masukkan lagi. */
+    private fun showAutoExcluded() {
+        val excluded = prefs.getStringSet("auto_excluded", emptySet())?.toList() ?: emptyList()
+        if (excluded.isEmpty()) {
+            toast("Tidak ada aplikasi yang dikeluarkan dari folder otomatis")
+            return
+        }
+        executor.execute {
+            val all = AppLoader.load(applicationContext)
+            val labels = excluded.map { p -> all.firstOrNull { it.pkg == p }?.label ?: p }
+            main.post {
+                if (isFinishing || isDestroyed) return@post
+                val checked = BooleanArray(excluded.size) { true }
+                alertBuilder(this)
+                    .setTitle("Pengecualian auto kolek")
+                    .setMessage("Hapus centang supaya aplikasi ikut masuk folder otomatis lagi.")
+                    .setMultiChoiceItems(labels.toTypedArray(), checked) { _, i, isChecked -> checked[i] = isChecked }
+                    .setPositiveButton("Simpan") { _, _ ->
+                        val keep = HashSet<String>()
+                        for (i in excluded.indices) if (checked[i]) keep.add(excluded[i])
+                        prefs.edit().putStringSet("auto_excluded", keep).apply()
+                        updateAutoDesc()
                     }
                     .setNegativeButton("Batal", null)
                     .show()

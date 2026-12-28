@@ -77,56 +77,20 @@ class PageAdapter(
     }
 
     private fun bindCell(cell: View, item: GridItem) {
-        val icon = cell.findViewById<ImageView>(R.id.icon)
-        val folderPreview = cell.findViewById<LinearLayout>(R.id.folderPreview)
-        val label = cell.findViewById<TextView>(R.id.label)
-
-        when (item) {
-            is GridItem.App -> {
-                icon.visibility = View.VISIBLE
-                folderPreview.visibility = View.GONE
-                label.text = item.app.label
-                IconLoader.load(icon, item.app)
-                cell.setOnClickListener { onAppClick(item.app) }
-                cell.setOnLongClickListener { v ->
-                    onAppLongClick(item.app, v)
-                    true
+        CellBinder.bind(
+            cell, item,
+            onClick = { it ->
+                when (it) {
+                    is GridItem.App -> onAppClick(it.app)
+                    is GridItem.Folder -> onFolderClick(it)
+                }
+            },
+            onLongClick = { it ->
+                when (it) {
+                    is GridItem.App -> onAppLongClick(it.app, cell)
+                    is GridItem.Folder -> onFolderLongClick(it, cell)
                 }
             }
-            is GridItem.Folder -> {
-                label.text = item.name
-                if (item.apps.isEmpty()) {
-                    icon.visibility = View.VISIBLE
-                    folderPreview.visibility = View.GONE
-                    icon.tag = null
-                    icon.setImageResource(R.drawable.ic_folder)
-                } else {
-                    icon.visibility = View.GONE
-                    folderPreview.visibility = View.VISIBLE
-                    val minis = listOf(
-                        folderPreview.findViewById<ImageView>(R.id.mini0),
-                        folderPreview.findViewById<ImageView>(R.id.mini1),
-                        folderPreview.findViewById<ImageView>(R.id.mini2),
-                        folderPreview.findViewById<ImageView>(R.id.mini3)
-                    )
-                    for (i in minis.indices) {
-                        val m = minis[i]
-                        if (i < item.apps.size && i < 4) {
-                            m.visibility = View.VISIBLE
-                            IconLoader.load(m, item.apps[i])
-                        } else {
-                            m.visibility = View.INVISIBLE
-                            m.tag = null
-                            m.setImageDrawable(null)
-                        }
-                    }
-                }
-                cell.setOnClickListener { onFolderClick(item) }
-                cell.setOnLongClickListener { v ->
-                    onFolderLongClick(item, v)
-                    true
-                }
-            }
-        }
+        )
     }
 }

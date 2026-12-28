@@ -92,9 +92,14 @@ class GridBuilderTest {
         assertEquals(sample.size, all.size)
         assertEquals(sample.size, all.toSet().size)
 
-        // Urut abjad
-        val names2 = items.map { it.name.lowercase() }
-        assertEquals(names2.sorted(), names2)
+        // Urut abjad: folder A-Z di depan, lalu aplikasi A-Z
+        val folderNames = items.filterIsInstance<GridItem.Folder>().map { it.name.lowercase() }
+        assertEquals(folderNames.sorted(), folderNames)
+        val appNames = items.filterIsInstance<GridItem.App>().map { it.name.lowercase() }
+        assertEquals(appNames.sorted(), appNames)
+        val firstAppIdx = items.indexOfFirst { it is GridItem.App }
+        val lastFolderIdx = items.indexOfLast { it is GridItem.Folder }
+        assertTrue(lastFolderIdx < firstAppIdx)
 
         // Halaman: chunk(pageSize) tidak pernah berisi halaman kosong
         for (pageSize in listOf(4, 5, 8, 12, 20, 35)) {
@@ -145,5 +150,112 @@ class GridBuilderTest {
         assertNotNull(sosial)
         assertFalse(sosial!!.apps.any { it.pkg == "com.whatsapp" })
         assertTrue(sosial.apps.any { it.pkg == "org.telegram.messenger" })
+    }
+
+    @Test
+    fun autoExcludedAppsBecomeStandalone() {
+        val excluded = setOf("com.whatsapp", "com.spotify.music")
+        val items = GridBuilder.build(sample, emptySet(), true, true, emptyList(), "", excluded)
+        val loose = items.filterIsInstance<GridItem.App>().map { it.app.pkg }
+        assertTrue("com.whatsapp" in loose)
+        assertTrue("com.spotify.music" in loose)
+        val folders = items.filterIsInstance<GridItem.Folder>()
+        assertTrue(folders.none { f -> f.apps.any { it.pkg in excluded } })
+        // Setiap aplikasi tetap tampil tepat satu kali (di folder atau lepas)
+        val all = loose + folders.flatMap { f -> f.apps.map { it.pkg } }
+        assertEquals(sample.size, all.size)
+        assertEquals(sample.size, all.toSet().size)
+    }
+
+    @Test
+    fun autoExcludedAppAlsoLeavesWordGroup() {
+        val items = GridBuilder.build(
+            sample, emptySet(), true, true, emptyList(), "",
+            setOf("com.google.android.googlequicksearchbox")
+        )
+        val loose = items.filterIsInstance<GridItem.App>().map { it.app.pkg }
+        assertTrue("com.google.android.googlequicksearchbox" in loose)
+        assertNull(items.filterIsInstance<GridItem.Folder>().firstOrNull { it.name == "Google" })
+    }
+
+    @Test
+    fun autoExcludedIgnoredWhenAutoCollectOff() {
+        val items = GridBuilder.build(sample, emptySet(), false, true, emptyList(), "", setOf("com.whatsapp"))
+        assertTrue(items.all { it is GridItem.App })
+        assertEquals(sample.size, items.size)
+    }
+
+    // ---------- anggota tambahan pilihan pengguna (auto_extra) ----------
+
+    private fun allVisiblePkgs(items: List<GridItem>): List<String> =
+        items.filterIsInstance<GridItem.App>().map { it.app.pkg } +
+            items.filterIsInstance<GridItem.Folder>().flatMap { f -> f.apps.map { it.pkg } }
+
+    @Test
+    fun extraAppJoinsAutoFolderAndAppearsOnce() {
+        val items = GridBuilder.build(
+            sample, emptySet(), true, true, emptyList(), "", emptySet(),
+            mapOf("a:Sosial & Chat" to listOf("com.android.dialer"))
+        )
+        val sosial = items.filterIsInstance<GridItem.Folder>().first { it.id == "a:Sosial & Chat" }
+        assertTrue(sosial.apps.any { it.pkg == "com.android.dialer" })
+        assertTrue(items.filterIsInstance<GridItem.App>().none { it.app.pkg == "com.android.dialer" })
+        val all = allVisiblePkgs(items)
+        assertEquals(sample.size, all.size)
+        assertEquals(sample.size, all.toSet().size)
+    }
+
+    @Test
+    fun extraAppMovesOutOfItsNaturalFolder() {
+        val items = GridBuilder.build(
+            sample, emptySet(), true, true, emptyList(), "", emptySet(),
+            mapOf("a:Game" to listOf("com.spotify.music"))
+        )
+        val game = items.filterIsInstance<GridItem.Folder>().first { it.name == "Game" }
+        assertTrue(game.apps.any { it.pkg == "com.spotify.music" })
+        val musik = items.filterIsInstance<GridItem.Folder>().firstOrNull { it.name == "Musik & Audio" }
+        assertTrue(musik == null || musik.apps.none { it.pkg == "com.spotify.music" })
+    }
+
+    @Test
+    fun extraCreatesFolderWhenMissingAndNameIsReadable() {
+        val items = GridBuilder.build(
+            sample, emptySet(), true, true, emptyList(), "", emptySet(),
+            mapOf("a:Hiburan" to listOf("com.android.dialer"))
+        )
+        val f = items.filterIsInstance<GridItem.Folder>().firstOrNull { it.id == "a:Hiburan" }
+        assertNotNull(f)
+        assertEquals("Hiburan", f!!.name)
+        assertTrue(f.auto)
+        assertEquals(listOf("com.android.dialer"), f.apps.map { it.pkg })
+        assertEquals("Google", GridBuilder.autoFolderName("a:w:google"))
+    }
+
+    @Test
+    fun manualCollectionStillWinsOverExtra() {
+        val manual = listOf(Collection("c_1", "Kerja", listOf("com.android.dialer")))
+        val items = GridBuilder.build(
+            sample, emptySet(), true, true, manual, "", emptySet(),
+            mapOf("a:Sosial & Chat" to listOf("com.android.dialer"))
+        )
+        val kerja = items.filterIsInstance<GridItem.Folder>().first { it.id == "m:c_1" }
+        assertTrue(kerja.apps.any { it.pkg == "com.android.dialer" })
+        val sosial = items.filterIsInstance<GridItem.Folder>().first { it.id == "a:Sosial & Chat" }
+        assertTrue(sosial.apps.none { it.pkg == "com.android.dialer" })
+    }
+
+    @Test
+    fun autoSortKeepsFoldersOnTheFirstPage() {
+        val items = GridBuilder.build(sample, emptySet(), true, true, emptyList(), "")
+        // Semua folder harus mendahului aplikasi lepas...
+        val firstAppIdx = items.indexOfFirst { it is GridItem.App }
+        val lastFolderIdx = items.indexOfLast { it is GridItem.Folder }
+        assertTrue(lastFolderIdx < firstAppIdx)
+        // ...dan semuanya muat di halaman pertama (20 sel = 4x5)
+        val pageSize = 20
+        val firstPage = items.take(pageSize)
+        val totalFolders = items.count { it is GridItem.Folder }
+        assertTrue(totalFolders <= pageSize)
+        assertEquals(totalFolders, firstPage.count { it is GridItem.Folder })
     }
 }

@@ -15,7 +15,9 @@ import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -26,6 +28,7 @@ class MainActivity : Activity() {
 
     private lateinit var pager: RecyclerView
     private lateinit var dots: LinearLayout
+    private lateinit var dock: LinearLayout
     private lateinit var search: EditText
     private lateinit var adapter: PageAdapter
     private lateinit var layoutManager: LinearLayoutManager
@@ -54,6 +57,7 @@ class MainActivity : Activity() {
 
         pager = findViewById(R.id.pager)
         dots = findViewById(R.id.dots)
+        dock = findViewById(R.id.dock)
         search = findViewById(R.id.search)
 
         adapter = PageAdapter(this, { app -> openApp(this, app) }, ::onAppLongClick, ::openFolder, ::onFolderLongClick)
@@ -206,10 +210,17 @@ class MainActivity : Activity() {
             val hidden = prefs.getStringSet("hidden", emptySet()) ?: emptySet()
             val ac = prefs.getBoolean("auto_collect", true)
             val asort = prefs.getBoolean("auto_sort", true)
+            val autoEx = prefs.getStringSet("auto_excluded", emptySet()) ?: emptySet()
+            val autoExtra = AutoExtraStore.all(appCtx)
             val cols = CollectionStore(appCtx).all()
             val sig = buildString {
                 append(ac).append('|').append(asort).append('|')
                 append(hidden.sorted().joinToString(",")).append('|')
+                append(autoEx.sorted().joinToString(",")).append('|')
+                for ((fid, m) in autoExtra.entries.sortedBy { it.key }) {
+                    append(fid).append('=').append(m.joinToString(",")).append(';')
+                }
+                append('|')
                 for (c in cols) {
                     append(c.id).append(':').append(c.name).append(':')
                         .append(c.apps.joinToString(",")).append(';')
@@ -237,14 +248,110 @@ class MainActivity : Activity() {
         val hidden = prefs.getStringSet("hidden", emptySet()) ?: emptySet()
         val autoCollect = prefs.getBoolean("auto_collect", true)
         val autoSort = prefs.getBoolean("auto_sort", true)
+        val autoExcluded = prefs.getStringSet("auto_excluded", emptySet()) ?: emptySet()
+        val autoExtra = AutoExtraStore.all(this)
         val collections = CollectionStore(this).all()
-        val list = GridBuilder.build(allApps, hidden, autoCollect, autoSort, collections, query)
+        val list = GridBuilder.build(
+            allApps, hidden, autoCollect, autoSort, collections, query, autoExcluded, autoExtra
+        )
+        val fullList = if (query.isBlank()) list else GridBuilder.build(
+            allApps, hidden, autoCollect, autoSort, collections, "", autoExcluded, autoExtra
+        )
 
         val pages = if (pageSize > 0) (list.size + pageSize - 1) / pageSize else 0
         currentPage = if (pages == 0) 0 else currentPage.coerceIn(0, pages - 1)
         adapter.setItems(list, pageSize)
         updateDots(pages, currentPage)
+        renderDock(fullList)
         if (pages > 0) layoutManager.scrollToPositionWithOffset(currentPage, 0)
+    }
+
+    // ---------- Dock: 5 aplikasi utama di bagian bawah ----------
+
+    private fun renderDock(items: List<GridItem>) {
+        dock.removeAllViews()
+        val hidden = Prefs.get(this).getStringSet("hidden", emptySet()) ?: emptySet()
+        val foldersByKey = HashMap<String, GridItem.Folder>()
+        for (i in items) if (i is GridItem.Folder) foldersByKey[i.key] = i
+        val appsByPkg = HashMap<String, AppEntry>()
+        for (a in allApps) if (a.pkg !in hidden) appsByPkg[a.pkg] = a
+
+        val slots = DockStore.get(this)
+        for (idx in 0 until DockStore.SLOTS) {
+            val cell = layoutInflater.inflate(R.layout.item_cell, dock, false)
+            dock.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            val slot = idx
+            val key = slots[idx]
+            val item: GridItem? = when {
+                key.startsWith(DockStore.APP_PREFIX) ->
+                    appsByPkg[key.removePrefix(DockStore.APP_PREFIX)]?.let { GridItem.App(it) }
+                key.startsWith(DockStore.FOLDER_PREFIX) -> foldersByKey[key]
+                else -> null
+            }
+            if (item == null) {
+                val icon = cell.findViewById<ImageView>(R.id.icon)
+                val preview = cell.findViewById<LinearLayout>(R.id.folderPreview)
+                val label = cell.findViewById<TextView>(R.id.label)
+                preview.visibility = View.GONE
+                icon.visibility = View.VISIBLE
+                icon.tag = null
+                icon.alpha = 0.55f
+                icon.setImageResource(R.drawable.ic_add)
+                label.text = ""
+                cell.setOnClickListener { pickDockSlot(slot) }
+                cell.setOnLongClickListener {
+                    showDockMenu(slot, null)
+                    true
+                }
+            } else {
+                CellBinder.bind(
+                    cell, item,
+                    onClick = { it ->
+                        when (it) {
+                            is GridItem.App -> openApp(this, it.app)
+                            is GridItem.Folder -> openFolder(it)
+                        }
+                    },
+                    onLongClick = { showDockMenu(slot, it) }
+                )
+            }
+        }
+    }
+
+    private fun pickDockSlot(slot: Int) {
+        startActivityForResult(
+            Intent(this, DockPickActivity::class.java).putExtra("dock_slot", slot),
+            REQ_DOCK
+        )
+    }
+
+    private fun showDockMenu(slot: Int, item: GridItem?) {
+        val options = if (item == null) arrayOf("Pilih aplikasi atau koleksi…")
+        else arrayOf("Pilih aplikasi atau koleksi…", "Kosongkan slot")
+        val title = "Slot aplikasi utama ${slot + 1}" + (item?.let { " · ${it.name}" } ?: "")
+        alertBuilder(this).setTitle(title).setItems(options) { _, which ->
+            if (which == 0) {
+                pickDockSlot(slot)
+            } else {
+                DockStore.set(this, slot, "")
+                toast("Slot ${slot + 1} dikosongkan")
+                render()
+            }
+        }.show()
+    }
+
+    @Deprecated("Activity result API lama, tetap dipakai agar tanpa dependensi tambahan")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_DOCK && resultCode == RESULT_OK && data != null) {
+            val slot = data.getIntExtra("dock_slot", -1)
+            val key = data.getStringExtra("dock_key") ?: ""
+            if (slot in 0 until DockStore.SLOTS && key.isNotEmpty()) {
+                DockStore.set(this, slot, key)
+                toast("Slot ${slot + 1} diatur")
+                render()
+            }
+        }
     }
 
     private fun updateDots(count: Int, selected: Int) {
@@ -266,17 +373,12 @@ class MainActivity : Activity() {
     }
 
     private fun onAppLongClick(app: AppEntry, anchor: View) {
-        val options = arrayOf("Buka", "Tambah ke koleksi…", "Sembunyikan aplikasi", "Info aplikasi")
+        val options = arrayOf("Buka", "Sembunyikan aplikasi", "Info aplikasi")
         alertBuilder(this).setTitle(app.label).setItems(options) { _, which ->
             when (which) {
                 0 -> openApp(this, app)
-                1 -> {
-                    val i = Intent(this, PickerActivity::class.java)
-                    i.putStringArrayListExtra("preselect", arrayListOf(app.pkg))
-                    startActivity(i)
-                }
-                2 -> hideApp(app)
-                3 -> openAppInfo(this, app)
+                1 -> hideApp(app)
+                2 -> openAppInfo(this, app)
             }
         }.show()
     }
@@ -306,16 +408,15 @@ class MainActivity : Activity() {
             return
         }
         val id = folder.id.removePrefix("m:")
-        val options = arrayOf("Buka", "Kelola isi koleksi", "Ubah nama", "Hapus koleksi")
+        val options = arrayOf("Buka", "Ubah nama", "Hapus koleksi")
         alertBuilder(this).setTitle(folder.name).setItems(options) { _, which ->
             when (which) {
                 0 -> openFolder(folder)
-                1 -> startActivity(Intent(this, PickerActivity::class.java).putExtra("collection_id", id))
-                2 -> askName(this, "Ubah nama koleksi", folder.name) { n ->
+                1 -> askName(this, "Ubah nama koleksi", folder.name) { n ->
                     CollectionStore(this).rename(id, n)
                     refresh(true)
                 }
-                3 -> confirmDeleteCollection(id, folder.name)
+                2 -> confirmDeleteCollection(id, folder.name)
             }
         }.show()
     }
@@ -337,11 +438,16 @@ class MainActivity : Activity() {
         val i = Intent(this, CollectionActivity::class.java)
         if (folder.auto) {
             i.putExtra("auto", true)
+            i.putExtra("auto_id", folder.id)
             i.putExtra("auto_name", folder.name)
             i.putStringArrayListExtra("auto_pkgs", ArrayList(folder.apps.map { it.pkg }))
         } else {
             i.putExtra("collection_id", folder.id.removePrefix("m:"))
         }
         startActivity(i)
+    }
+
+    companion object {
+        private const val REQ_DOCK = 91
     }
 }

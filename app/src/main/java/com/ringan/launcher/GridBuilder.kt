@@ -12,7 +12,9 @@ object GridBuilder {
         autoCollect: Boolean,
         autoSort: Boolean,
         collections: List<Collection>,
-        query: String
+        query: String,
+        autoExcluded: Set<String> = emptySet(),
+        autoExtra: Map<String, List<String>> = emptyMap()
     ): List<GridItem> {
         val visible = all.filter { it.pkg !in hidden }
         val collator = Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
@@ -41,9 +43,24 @@ object GridBuilder {
         val standalone = ArrayList<AppEntry>()
 
         if (autoCollect) {
+            // Aplikasi yang ditambahkan pengguna ke sebuah folder otomatis (auto_extra): pkg -> id folder.
+            val extraOwner = HashMap<String, String>()
+            for ((fid, list) in autoExtra) for (p in list) extraOwner[p] = fid
+            val extraMembers = LinkedHashMap<String, ArrayList<AppEntry>>()
+
             val byCat = LinkedHashMap<String, ArrayList<AppEntry>>()
             val rest = ArrayList<AppEntry>()
             for (a in leftover) {
+                // Aplikasi yang sudah dikeluarkan pengguna dari folder otomatis tetap jadi aplikasi biasa.
+                if (a.pkg in autoExcluded) {
+                    standalone.add(a)
+                    continue
+                }
+                val owner = extraOwner[a.pkg]
+                if (owner != null) {
+                    extraMembers.getOrPut(owner) { ArrayList() }.add(a)
+                    continue
+                }
                 val cat = AutoCollect.categoryOf(a)
                 if (cat != null) byCat.getOrPut(cat) { ArrayList() }.add(a) else rest.add(a)
             }
@@ -70,15 +87,45 @@ object GridBuilder {
                     standalone.addAll(list)
                 }
             }
+
+            // Gabungkan anggota tambahan pilihan pengguna ke folder otomatis tujuannya.
+            for ((fid, extra) in extraMembers) {
+                val idx = folders.indexOfFirst { it.id == fid && it.auto }
+                if (idx >= 0) {
+                    val f = folders[idx]
+                    val merged = (f.apps + extra).distinctBy { it.pkg }
+                        .sortedWith(compareBy(collator) { it.label })
+                    folders[idx] = f.copy(apps = merged)
+                } else {
+                    val name = autoFolderName(fid)
+                    folders.add(
+                        GridItem.Folder(
+                            fid, name,
+                            extra.distinctBy { it.pkg }.sortedWith(compareBy(collator) { it.label }),
+                            true
+                        )
+                    )
+                }
+            }
         } else {
             standalone.addAll(leftover)
         }
 
         return if (autoSort) {
-            (standalone.map { GridItem.App(it) } + folders).sortedWith(byName)
+            // Urut abjad: folder/koleksi selalu di depan (tetap di halaman awal), lalu aplikasi A-Z.
+            folders.sortedWith(byName) + standalone.map { GridItem.App(it) }.sortedWith(byName)
         } else {
             // Urutan bawaan: folder di depan (A-Z), lalu aplikasi terbaru dipasang lebih dulu.
             folders.sortedWith(byName) + standalone.sortedByDescending { it.firstInstall }.map { GridItem.App(it) }
         }
+    }
+
+    /** Nama folder otomatis dari id-nya: "a:Sosial & Chat" -> "Sosial & Chat", "a:w:google" -> "Google". */
+    fun autoFolderName(folderId: String): String {
+        if (folderId.startsWith("a:w:")) {
+            val w = folderId.removePrefix("a:w:")
+            return if (w.isEmpty()) w else w.substring(0, 1).uppercase(Locale.getDefault()) + w.substring(1)
+        }
+        return folderId.removePrefix("a:")
     }
 }
