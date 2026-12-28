@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="28dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_circle_semi"
+                android:src="@drawable/ic_back"
+                android:scaleType="centerInside"
+                android:contentDescription="Kembali" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:text="Pengaturan"
+                android:textColor="@color/text"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- ===== TATA LETAK ===== -->
+        <TextView style="@style/Section" android:text="TATA LETAK" />
+
+        <LinearLayout style="@style/Row">
+            <Switch
+                android:id="@+id/swCollect"
+                style="@style/RowSwitch"
+                android:text="Auto kolek aplikasi sejenis" />
+            <TextView
+                style="@style/RowDesc"
+                android:text="Aplikasi sejenis (bank, chat, game, foto, dll.) otomatis dikumpulkan ke folder. Sisa aplikasi dengan nama depan sama (3+) juga dikelompokkan." />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row">
+            <Switch
+                android:id="@+id/swSort"
+                style="@style/RowSwitch"
+                android:text="Urutkan otomatis sesuai abjad" />
+            <TextView
+                style="@style/RowDesc"
+                android:text="Mati: folder tampil di depan, lalu aplikasi yang terbaru dipasang lebih dulu." />
+        </LinearLayout>
+
+        <!-- ===== WALLPAPER ===== -->
+        <TextView style="@style/Section" android:text="WALLPAPER" />
+
+        <LinearLayout style="@style/Row">
+            <Switch
+                android:id="@+id/swWall"
+                style="@style/RowSwitch"
+                android:text="Ganti wallpaper saat launcher aktif" />
+            <TextView
+                style="@style/RowDesc"
+                android:text="Mati (bawaan): wallpaper kamu tidak pernah disentuh. Nyalakan + pilih gambar kalau mau wallpaper diganti otomatis." />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <Button
+                android:id="@+id/btnPickWall"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_button_ghost"
+                android:text="Pilih gambar"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textAllCaps="false"
+                android:stateListAnimator="@null" />
+
+            <Button
+                android:id="@+id/btnApplyWall"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/bg_button"
+                android:text="Terapkan sekarang"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textAllCaps="false"
+                android:stateListAnimator="@null" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvWallInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="6dp"
+            android:textColor="@color/text2"
+            android:textSize="12sp"
+            android:text="Belum ada gambar dipilih. Wallpaper kamu tidak akan disentuh." />
+
+        <!-- ===== KOLEKSI ===== -->
+        <TextView style="@style/Section" android:text="KOLEKSI" />
+
+        <LinearLayout
+            android:id="@+id/rowCollections"
+            style="@style/Row"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+            <TextView style="@style/RowTitle" android:text="Kelola koleksi" />
+            <TextView style="@style/RowDesc" android:text="Buat, ubah nama, hapus, atau atur isi koleksi." />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowPick"
+            style="@style/Row"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+            <TextView style="@style/RowTitle" android:text="Pilih aplikasi untuk koleksi" />
+            <TextView style="@style/RowDesc" android:text="Ikon kecil, tandai banyak aplikasi dulu, baru masukkan ke koleksi." />
+        </LinearLayout>
+
+        <!-- ===== LAINNYA ===== -->
+        <TextView style="@style/Section" android:text="LAINNYA" />
+
+        <LinearLayout
+            android:id="@+id/rowApk"
+            style="@style/Row"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+            <TextView style="@style/RowTitle" android:text="Cari file APK" />
+            <TextView style="@style/RowDesc" android:text="Temukan file .apk di folder Download untuk dipasang." />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowHidden"
+            style="@style/Row"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+            <TextView style="@style/RowTitle" android:text="Aplikasi tersembunyi" />
+            <TextView
+                android:id="@+id/rowHiddenDesc"
+                style="@style/RowDesc"
+                android:text="Tidak ada aplikasi yang disembunyikan" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rowDefault"
+            style="@style/Row"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+            <TextView style="@style/RowTitle" android:text="Jadikan launcher default" />
+            <TextView style="@style/RowDesc" android:text="Tekan tombol Home lalu pilih Launcher Ringan." />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="24dp"
+            android:text="Launcher Ringan 1.0 · tanpa internet · tanpa iklan · tanpa pelacakan"
+            android:textColor="@color/text2"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

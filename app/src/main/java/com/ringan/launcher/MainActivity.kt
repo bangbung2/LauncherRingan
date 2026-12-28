@@ -1,0 +1,347 @@
+package com.ringan.launcher
+
+import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.PagerSnapHelper
+import androidx.recyclerview.widget.RecyclerView
+import java.util.concurrent.Executors
+
+/** Layar utama launcher: grid berhalaman, pencarian, folder koleksi. */
+class MainActivity : Activity() {
+
+    private lateinit var pager: RecyclerView
+    private lateinit var dots: LinearLayout
+    private lateinit var search: EditText
+    private lateinit var adapter: PageAdapter
+    private lateinit var layoutManager: LinearLayoutManager
+    private lateinit var snapHelper: PagerSnapHelper
+
+    private val executor = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    private var allApps: List<AppEntry> = emptyList()
+    private var signature: String = ""
+    private var query: String = ""
+    private var currentPage: Int = 0
+    private var columns = 4
+    private var rows = 5
+    private var pageSize = 20
+    private var lastW = 0
+    private var lastH = 0
+    private var loaded = false
+    private var pkgReceiver: BroadcastReceiver? = null
+
+    private val reloadRunnable = Runnable { refresh(true) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        pager = findViewById(R.id.pager)
+        dots = findViewById(R.id.dots)
+        search = findViewById(R.id.search)
+
+        adapter = PageAdapter(this, { app -> openApp(this, app) }, ::onAppLongClick, ::openFolder, ::onFolderLongClick)
+        layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        snapHelper = PagerSnapHelper()
+        pager.layoutManager = layoutManager
+        pager.adapter = adapter
+        snapHelper.attachToRecyclerView(pager)
+
+        pager.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                val v = snapHelper.findSnapView(layoutManager) ?: return
+                val pos = layoutManager.getPosition(v)
+                if (pos != RecyclerView.NO_POSITION && pos != currentPage) {
+                    currentPage = pos
+                    updateDots(adapter.pageCount(), currentPage)
+                }
+            }
+        })
+
+        pager.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            val w = r - l
+            val h = b - t
+            if (w > 0 && h > 0 && (w != lastW || h != lastH)) {
+                lastW = w
+                lastH = h
+                pager.post { computeGrid(w, h) }
+            }
+        }
+
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                query = s?.toString()?.trim()?.lowercase() ?: ""
+                currentPage = 0
+                if (loaded) render()
+            }
+        })
+
+        findViewById<ImageButton>(R.id.btnSettings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
+        maybeOnboard()
+    }
+
+    private fun maybeOnboard() {
+        val prefs = Prefs.get(this)
+        if (prefs.getBoolean("onboarded", false)) return
+        prefs.edit().putBoolean("onboarded", true).apply()
+        alertBuilder(this)
+            .setTitle("Aktifkan Launcher Ringan?")
+            .setMessage("Supaya tombol Home membuka Launcher Ringan, jadikan launcher default.\n\nWallpaper kamu tidak akan diubah — kecuali kamu menyalakan opsi \"Ganti wallpaper\" di Pengaturan.")
+            .setPositiveButton("Atur sekarang") { _, _ -> requestDefaultLauncher(this) }
+            .setNegativeButton("Nanti", null)
+            .show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refresh(false)
+        WallpaperHelper.applyIfNeeded(applicationContext)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (pkgReceiver == null) {
+            pkgReceiver = object : BroadcastReceiver() {
+                override fun onReceive(context: Context?, intent: Intent?) {
+                    main.removeCallbacks(reloadRunnable)
+                    main.postDelayed(reloadRunnable, 400)
+                }
+            }
+            val f = IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addDataScheme("package")
+            }
+            try {
+                registerReceiver(pkgReceiver, f)
+            } catch (e: Exception) {
+                pkgReceiver = null
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        pkgReceiver?.let {
+            try {
+                unregisterReceiver(it)
+            } catch (e: Exception) {
+            }
+        }
+        pkgReceiver = null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        search.setText("")
+        query = ""
+        currentPage = 0
+        if (loaded) render()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (search.text.isNotEmpty()) {
+            search.setText("")
+            return
+        }
+        if (search.hasFocus()) {
+            search.clearFocus()
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(search.windowToken, 0)
+            return
+        }
+        if (currentPage > 0) {
+            currentPage = 0
+            layoutManager.scrollToPositionWithOffset(0, 0)
+            return
+        }
+        // Di halaman pertama: tombol back tidak melakukan apa-apa (launcher tetap terbuka).
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        main.removeCallbacksAndMessages(null)
+        executor.shutdownNow()
+    }
+
+    private fun computeGrid(w: Int, h: Int) {
+        columns = (w / dp(78)).coerceIn(4, 5)
+        rows = (h / dp(92)).coerceIn(4, 6)
+        pageSize = columns * rows
+        adapter.columns = columns
+        adapter.rows = rows
+        render()
+    }
+
+    /** Muat ulang daftar aplikasi + koleksi di latar belakang; render hanya kalau ada perubahan. */
+    private fun refresh(force: Boolean) {
+        val appCtx = applicationContext
+        executor.execute {
+            val apps = AppLoader.load(appCtx)
+            val prefs = Prefs.get(appCtx)
+            val hidden = prefs.getStringSet("hidden", emptySet()) ?: emptySet()
+            val ac = prefs.getBoolean("auto_collect", true)
+            val asort = prefs.getBoolean("auto_sort", true)
+            val cols = CollectionStore(appCtx).all()
+            val sig = buildString {
+                append(ac).append('|').append(asort).append('|')
+                append(hidden.sorted().joinToString(",")).append('|')
+                for (c in cols) {
+                    append(c.id).append(':').append(c.name).append(':')
+                        .append(c.apps.joinToString(",")).append(';')
+                }
+                append('|')
+                for (a in apps) {
+                    append(a.pkg).append('/').append(a.activity).append('/')
+                        .append(a.label).append('/').append(a.firstInstall).append(';')
+                }
+            }
+            main.post {
+                if (isFinishing || isDestroyed) return@post
+                allApps = apps
+                loaded = true
+                if (force || sig != signature) {
+                    signature = sig
+                    render()
+                }
+            }
+        }
+    }
+
+    private fun render() {
+        val prefs = Prefs.get(this)
+        val hidden = prefs.getStringSet("hidden", emptySet()) ?: emptySet()
+        val autoCollect = prefs.getBoolean("auto_collect", true)
+        val autoSort = prefs.getBoolean("auto_sort", true)
+        val collections = CollectionStore(this).all()
+        val list = GridBuilder.build(allApps, hidden, autoCollect, autoSort, collections, query)
+
+        val pages = if (pageSize > 0) (list.size + pageSize - 1) / pageSize else 0
+        currentPage = if (pages == 0) 0 else currentPage.coerceIn(0, pages - 1)
+        adapter.setItems(list, pageSize)
+        updateDots(pages, currentPage)
+        if (pages > 0) layoutManager.scrollToPositionWithOffset(currentPage, 0)
+    }
+
+    private fun updateDots(count: Int, selected: Int) {
+        dots.removeAllViews()
+        if (count <= 1) return
+        val size = dp(6)
+        val margin = dp(4)
+        for (i in 0 until count) {
+            val v = View(this)
+            val lp = LinearLayout.LayoutParams(size, size)
+            lp.setMargins(margin, 0, margin, 0)
+            v.layoutParams = lp
+            val gd = GradientDrawable()
+            gd.shape = GradientDrawable.OVAL
+            gd.setColor(if (i == selected) 0xFFFFFFFF.toInt() else 0x66FFFFFF)
+            v.background = gd
+            dots.addView(v)
+        }
+    }
+
+    private fun onAppLongClick(app: AppEntry, anchor: View) {
+        val options = arrayOf("Buka", "Tambah ke koleksi…", "Sembunyikan aplikasi", "Info aplikasi")
+        alertBuilder(this).setTitle(app.label).setItems(options) { _, which ->
+            when (which) {
+                0 -> openApp(this, app)
+                1 -> {
+                    val i = Intent(this, PickerActivity::class.java)
+                    i.putStringArrayListExtra("preselect", arrayListOf(app.pkg))
+                    startActivity(i)
+                }
+                2 -> hideApp(app)
+                3 -> openAppInfo(this, app)
+            }
+        }.show()
+    }
+
+    private fun hideApp(app: AppEntry) {
+        val prefs = Prefs.get(this)
+        val set = HashSet(prefs.getStringSet("hidden", emptySet()) ?: emptySet())
+        set.add(app.pkg)
+        prefs.edit().putStringSet("hidden", set).apply()
+        toast("${app.label} disembunyikan. Tampilkan lagi di Pengaturan → Aplikasi tersembunyi.")
+        refresh(true)
+    }
+
+    private fun onFolderLongClick(folder: GridItem.Folder, anchor: View) {
+        if (folder.auto) {
+            val options = arrayOf("Buka", "Matikan auto kolek")
+            alertBuilder(this).setTitle(folder.name).setItems(options) { _, which ->
+                when (which) {
+                    0 -> openFolder(folder)
+                    1 -> {
+                        Prefs.get(this).edit().putBoolean("auto_collect", false).apply()
+                        toast("Auto kolek dimatikan")
+                        refresh(true)
+                    }
+                }
+            }.show()
+            return
+        }
+        val id = folder.id.removePrefix("m:")
+        val options = arrayOf("Buka", "Kelola isi koleksi", "Ubah nama", "Hapus koleksi")
+        alertBuilder(this).setTitle(folder.name).setItems(options) { _, which ->
+            when (which) {
+                0 -> openFolder(folder)
+                1 -> startActivity(Intent(this, PickerActivity::class.java).putExtra("collection_id", id))
+                2 -> askName(this, "Ubah nama koleksi", folder.name) { n ->
+                    CollectionStore(this).rename(id, n)
+                    refresh(true)
+                }
+                3 -> confirmDeleteCollection(id, folder.name)
+            }
+        }.show()
+    }
+
+    private fun confirmDeleteCollection(id: String, name: String) {
+        alertBuilder(this)
+            .setTitle("Hapus koleksi?")
+            .setMessage("Koleksi \"$name\" akan dihapus. Aplikasi di dalamnya tidak ikut terhapus.")
+            .setPositiveButton("Hapus") { _, _ ->
+                CollectionStore(this).delete(id)
+                toast("Koleksi \"$name\" dihapus")
+                refresh(true)
+            }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun openFolder(folder: GridItem.Folder) {
+        val i = Intent(this, CollectionActivity::class.java)
+        if (folder.auto) {
+            i.putExtra("auto", true)
+            i.putExtra("auto_name", folder.name)
+            i.putStringArrayListExtra("auto_pkgs", ArrayList(folder.apps.map { it.pkg }))
+        } else {
+            i.putExtra("collection_id", folder.id.removePrefix("m:"))
+        }
+        startActivity(i)
+    }
+}
