@@ -60,6 +60,9 @@ class SettingsActivity : Activity() {
         findViewById<View>(R.id.rowApk).setOnClickListener {
             startActivity(Intent(this, ApkFinderActivity::class.java))
         }
+        findViewById<View>(R.id.rowUninstall).setOnClickListener {
+            startActivity(Intent(this, PickerActivity::class.java).putExtra("uninstall", true))
+        }
 
         updateWallInfo()
     }

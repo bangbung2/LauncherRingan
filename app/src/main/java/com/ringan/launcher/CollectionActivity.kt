@@ -6,7 +6,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.recyclerview.widget.GridLayoutManager
@@ -30,6 +33,7 @@ class CollectionActivity : Activity() {
     private lateinit var subtitleView: TextView
     private lateinit var emptyView: TextView
     private lateinit var btnMenu: ImageButton
+    private lateinit var search: EditText
 
     private var collectionId: String? = null
     private var readOnly = false
@@ -37,6 +41,8 @@ class CollectionActivity : Activity() {
     private var autoName = ""
     private var autoPkgs: List<String> = emptyList()
     private var apps: List<AppEntry> = emptyList()
+    private var baseSubtitle = ""
+    private var query = ""
     private var signature = ""
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -56,6 +62,7 @@ class CollectionActivity : Activity() {
         subtitleView = findViewById(R.id.subtitle)
         emptyView = findViewById(R.id.empty)
         btnMenu = findViewById(R.id.btnMenu)
+        search = findViewById(R.id.search)
         grid = findViewById(R.id.grid)
 
         adapter = AppGridAdapter(this, { openApp(this, it) }, { onAppLong(it) })
@@ -64,6 +71,15 @@ class CollectionActivity : Activity() {
 
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
         btnMenu.setOnClickListener { if (readOnly) showAutoMenu() else showMenu() }
+
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                query = s?.toString() ?: ""
+                applyFilter()
+            }
+        })
     }
 
     override fun onResume() {
@@ -81,15 +97,16 @@ class CollectionActivity : Activity() {
 
     private fun showMenu() {
         val id = collectionId ?: return
-        val options = arrayOf("Tambah aplikasi", "Ubah nama", "Hapus koleksi")
+        val options = arrayOf("Tambah aplikasi", "Uninstall aplikasi…", "Ubah nama", "Hapus koleksi")
         alertBuilder(this).setTitle(titleView.text).setItems(options) { _, which ->
             when (which) {
                 0 -> startActivity(Intent(this, PickerActivity::class.java).putExtra("collection_id", id))
-                1 -> askName(this, "Ubah nama koleksi", titleView.text.toString()) { n ->
+                1 -> openUninstallPicker()
+                2 -> askName(this, "Ubah nama koleksi", titleView.text.toString()) { n ->
                     store.rename(id, n)
                     load()
                 }
-                2 -> alertBuilder(this)
+                3 -> alertBuilder(this)
                     .setTitle("Hapus koleksi?")
                     .setMessage("Koleksi \"${titleView.text}\" akan dihapus. Aplikasi di dalamnya tidak ikut terhapus.")
                     .setPositiveButton("Hapus") { _, _ ->
@@ -105,11 +122,12 @@ class CollectionActivity : Activity() {
     // ---------- Menu folder otomatis (auto kolek) ----------
 
     private fun showAutoMenu() {
-        val options = arrayOf("Tambah aplikasi", "Keluarkan semua dari folder ini", "Matikan auto kolek")
+        val options = arrayOf("Tambah aplikasi", "Uninstall aplikasi…", "Keluarkan semua dari folder ini", "Matikan auto kolek")
         alertBuilder(this).setTitle(titleView.text).setItems(options) { _, which ->
             when (which) {
                 0 -> addAppsToAutoFolder()
-                1 -> alertBuilder(this)
+                1 -> openUninstallPicker()
+                2 -> alertBuilder(this)
                     .setTitle("Keluarkan semua?")
                     .setMessage("Semua aplikasi di folder otomatis ini akan dikeluarkan dan jadi aplikasi biasa di layar utama. Auto kolek tetap nyala untuk aplikasi lain.")
                     .setPositiveButton("Keluarkan semua") { _, _ ->
@@ -123,7 +141,7 @@ class CollectionActivity : Activity() {
                     }
                     .setNegativeButton("Batal", null)
                     .show()
-                2 -> {
+                3 -> {
                     Prefs.get(this).edit().putBoolean("auto_collect", false).apply()
                     toast("Auto kolek dimatikan")
                     finish()
@@ -146,18 +164,19 @@ class CollectionActivity : Activity() {
 
     private fun onAppLong(app: AppEntry) {
         if (readOnly) {
-            val options = arrayOf("Buka", "Keluarkan dari folder otomatis", "Pindahkan ke koleksi lain…")
+            val options = arrayOf("Buka", "Keluarkan dari folder otomatis", "Pindahkan ke koleksi lain…", "Uninstall aplikasi")
             alertBuilder(this).setTitle(app.label).setItems(options) { _, which ->
                 when (which) {
                     0 -> openApp(this, app)
                     1 -> excludeFromAuto(app)
                     2 -> moveToCollection(app)
+                    3 -> confirmUninstall(this, app)
                 }
             }.show()
             return
         }
         val id = collectionId ?: return
-        alertBuilder(this).setTitle(app.label).setItems(arrayOf("Buka", "Keluarkan dari koleksi")) { _, which ->
+        alertBuilder(this).setTitle(app.label).setItems(arrayOf("Buka", "Keluarkan dari koleksi", "Uninstall aplikasi")) { _, which ->
             when (which) {
                 0 -> openApp(this, app)
                 1 -> {
@@ -165,6 +184,7 @@ class CollectionActivity : Activity() {
                     toast("${app.label} dikeluarkan dari koleksi")
                     load()
                 }
+                2 -> confirmUninstall(this, app)
             }
         }.show()
     }
@@ -241,18 +261,51 @@ class CollectionActivity : Activity() {
                 signature = sig
                 apps = target
                 titleView.text = title
-                subtitleView.text = "${target.size} aplikasi" + if (readOnly) " · folder otomatis" else ""
-                adapter.submit(target)
-                emptyView.visibility = if (target.isEmpty()) View.VISIBLE else View.GONE
-                if (target.isEmpty()) {
-                    emptyView.text = if (readOnly) {
-                        "Folder otomatis ini sudah kosong.\n\nSemua aplikasinya sudah dikeluarkan dan jadi aplikasi biasa di layar utama. Tekan ⋮ lalu \"Tambah aplikasi\" untuk menambahkan aplikasi ke folder ini."
-                    } else {
-                        getString(R.string.empty_collection)
-                    }
-                }
+                baseSubtitle = "${target.size} aplikasi" + if (readOnly) " · folder otomatis" else ""
+                applyFilter()
             }
         }
+    }
+
+    /** Saring isi koleksi sesuai kolom cari (nama aplikasi atau nama paket). */
+    private fun applyFilter() {
+        val q = query.trim().lowercase()
+        val shown = PickerFilter.search(apps, q, byPackage = true)
+        adapter.submit(shown)
+        subtitleView.text = baseSubtitle + if (q.isEmpty()) "" else " · ${shown.size} cocok"
+        if (shown.isNotEmpty()) {
+            grid.visibility = View.VISIBLE
+            emptyView.visibility = View.GONE
+            return
+        }
+        grid.visibility = View.INVISIBLE
+        emptyView.visibility = View.VISIBLE
+        emptyView.text = when {
+            apps.isNotEmpty() -> "Tidak ada aplikasi yang cocok dengan \"${query.trim()}\"."
+            readOnly -> "Folder otomatis ini sudah kosong.\n\nSemua aplikasinya sudah dikeluarkan dan jadi aplikasi biasa di layar utama. Tekan ⋮ lalu \"Tambah aplikasi\" untuk menambahkan aplikasi ke folder ini."
+            else -> getString(R.string.empty_collection)
+        }
+    }
+
+    /** Buka layar uninstall (bisa pilih banyak) hanya untuk aplikasi yang ada di koleksi ini. */
+    private fun openUninstallPicker() {
+        if (apps.isEmpty()) {
+            toast("Belum ada aplikasi di koleksi ini")
+            return
+        }
+        val i = Intent(this, PickerActivity::class.java)
+        i.putExtra("uninstall", true)
+        i.putStringArrayListExtra("only_pkgs", ArrayList(apps.map { it.pkg }))
+        startActivity(i)
+    }
+
+    @Deprecated("Activity result API lama, tetap dipakai agar tanpa dependensi tambahan")
+    override fun onBackPressed() {
+        if (query.isNotEmpty()) {
+            search.setText("")
+            return
+        }
+        super.onBackPressed()
     }
 
     companion object {

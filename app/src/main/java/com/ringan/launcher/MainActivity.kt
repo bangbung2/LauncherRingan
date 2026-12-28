@@ -412,12 +412,13 @@ class MainActivity : Activity() {
     }
 
     private fun onAppLongClick(app: AppEntry, anchor: View) {
-        val options = arrayOf("Buka", "Sembunyikan aplikasi", "Info aplikasi")
+        val options = arrayOf("Buka", "Sembunyikan aplikasi", "Info aplikasi", "Uninstall aplikasi")
         alertBuilder(this).setTitle(app.label).setItems(options) { _, which ->
             when (which) {
                 0 -> openApp(this, app)
                 1 -> hideApp(app)
                 2 -> openAppInfo(this, app)
+                3 -> confirmUninstall(this, app)
             }
         }.show()
     }

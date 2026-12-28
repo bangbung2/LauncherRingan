@@ -35,4 +35,20 @@ class PickerFilterTest {
     fun blankSearchKeepsEverything() {
         assertEquals(apps.size, PickerFilter.apply(apps, "   ", emptySet()).size)
     }
+
+    @Test
+    fun collectionSearchMatchesLabelAndPackage() {
+        assertEquals(listOf("com.spotify.music"), PickerFilter.search(apps, "SPOT", byPackage = true).map { it.pkg })
+        assertEquals(listOf("com.gojek.app"), PickerFilter.search(apps, "gojek", byPackage = true).map { it.pkg })
+        assertEquals(
+            listOf("com.instagram.android"),
+            PickerFilter.search(apps, "instagram.android", byPackage = true).map { it.pkg }
+        )
+        assertEquals(apps.size, PickerFilter.search(apps, "   ", byPackage = true).size)
+    }
+
+    @Test
+    fun collectionSearchWithoutPackageFlagIgnoresPackageName() {
+        assertEquals(emptyList<String>(), PickerFilter.search(apps, "spotify.music").map { it.pkg })
+    }
 }

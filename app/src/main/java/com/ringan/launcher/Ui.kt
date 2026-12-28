@@ -54,6 +54,25 @@ fun openApp(ctx: Context, app: AppEntry) {
     }
 }
 
+/** Intent uninstall bawaan sistem untuk satu paket. */
+fun uninstallIntent(pkg: String): Intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))
+
+/** Konfirmasi lalu buka layar uninstall sistem untuk satu aplikasi. */
+fun confirmUninstall(activity: Activity, app: AppEntry) {
+    alertBuilder(activity)
+        .setTitle("Uninstall ${app.label}?")
+        .setMessage("Aplikasi ini akan dihapus dari HP.")
+        .setPositiveButton("Uninstall") { _, _ ->
+            try {
+                activity.startActivity(uninstallIntent(app.pkg))
+            } catch (e: Exception) {
+                activity.toast("Tidak bisa membuka layar uninstall sistem")
+            }
+        }
+        .setNegativeButton("Batal", null)
+        .show()
+}
+
 fun openAppInfo(ctx: Context, app: AppEntry) {
     try {
         val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + app.pkg))

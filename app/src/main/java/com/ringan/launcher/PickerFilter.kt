@@ -12,4 +12,13 @@ object PickerFilter {
         if (q.isEmpty()) return all.filter { it.pkg !in exclude }
         return all.filter { it.pkg !in exclude && it.labelLower.contains(q) }
     }
+
+    /** Saring pencarian di dalam koleksi: cocok nama aplikasi, dan opsional nama paket. */
+    fun search(all: List<AppEntry>, query: String, byPackage: Boolean = false): List<AppEntry> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return all
+        return all.filter {
+            it.labelLower.contains(q) || (byPackage && it.pkg.lowercase().contains(q))
+        }
+    }
 }

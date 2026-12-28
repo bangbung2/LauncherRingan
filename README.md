@@ -1,9 +1,18 @@
-# Launcher Ringan v1.6
+# Launcher Ringan v1.7
 
-Launcher Android super ringan (APK ± 195 KB) — tanpa iklan, tanpa internet, tanpa pelacakan.
+Launcher Android super ringan (APK ± 199 KB) — tanpa iklan, tanpa internet, tanpa pelacakan.
 Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min Android 8.0 (API 26), target Android 14 (API 34).
 
 ---
+
+## Perubahan v1.7
+
+- **Pencarian di dalam koleksi.** Di setiap koleksi (koleksi manual maupun folder otomatis) sekarang ada kolom *Cari di koleksi…* tepat di bawah judul. Mengetik langsung menyaring isi folder saat itu juga; cocok berdasarkan **nama aplikasi** atau **nama paket** (tidak peka huruf besar/kecil). Subjudul menampilkan jumlah yang cocok (mis. *12 aplikasi · 3 cocok*), dan tombol Back pertama-tama membersihkan pencarian dulu sebelum menutup folder.
+- **Uninstall aplikasi — satu atau pilih banyak.**
+  - **Satu aplikasi**: tahan-lama aplikasi di layar utama atau di dalam koleksi → **Uninstall aplikasi** → konfirmasi → dialog uninstall bawaan sistem.
+  - **Banyak sekaligus**: **Pengaturan → Uninstall aplikasi**, atau di dalam koleksi **⋮ → Uninstall aplikasi…** (daftarnya dibatasi ke aplikasi di koleksi itu). Tandai ikon yang mau dihapus (ada *Cari aplikasi…* dan *Pilih semua*), tekan **Uninstall**. Sistem akan meminta konfirmasi untuk tiap aplikasi satu per satu; yang kamu batalkan tetap terpasang. Setelah selesai muncul ringkasan, mis. *5 aplikasi di-uninstall, 1 dibatalkan/gagal*.
+  - Aplikasi yang di-uninstall otomatis hilang dari daftar, dan layar utama ikut diperbarui.
+- Versi naik ke **1.7 (versionCode 8)**, 25 unit test (2 test baru untuk pencarian di koleksi).
 
 ## Perubahan v1.6
 
@@ -65,7 +74,9 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 | **Search apk** | Kolom cari di bagian atas layar utama: hasil muncul datar (termasuk aplikasi yang tersembunyi di dalam folder), cocok berdasarkan nama aplikasi atau nama paket. Ditambah menu **Pengaturan → Cari file APK**: mencari file `.apk` di folder Download (lewat MediaStore) dan bisa langsung dipasang. |
 | **Pilih apk untuk kolek dengan ikon kecil + tandai dulu** | Dibuka dari **folder koleksi → ⋮ → Tambah aplikasi**, atau saat membuat koleksi baru (**Pengaturan → Kelola koleksi → ＋ Buat koleksi baru…**). Semua aplikasi tampil dengan ikon kecil 34dp + centang; ketuk untuk menandai (bisa banyak, ada tombol *Pilih semua / Kosongkan*). Setelah selesai tekan **Simpan** (koleksi lama) / **Tambah ke koleksi** (koleksi baru). Ada **kolom pencarian** di atas daftar. Saat menambah ke koleksi yang sudah ada, **aplikasi yang sudah jadi anggota tidak muncul lagi** di daftar. |
 | **Wallpaper tidak berubah** | Layar utama memakai tema transparan (`windowShowWallpaper`) sehingga wallpaper sistem yang ada langsung terlihat dan **tidak pernah disentuh** secara bawaan. Opsi *Ganti wallpaper saat launcher aktif* (bawaan: MATI) + tombol *Pilih gambar* / *Terapkan sekarang* hanya mengganti wallpaper kalau kamu menyalakannya sendiri. |
-| Super ringan | ± 194 KB, 1 file dex, 1 library (RecyclerView), tanpa permission INTERNET, tanpa iklan, tanpa SDK pihak ketiga. |
+| **Pencarian di dalam koleksi** | Kolom *Cari di koleksi…* di setiap koleksi (manual & folder otomatis) — cocok nama aplikasi atau nama paket, tidak peka huruf besar/kecil; subjudul menampilkan jumlah yang cocok. |
+| **Uninstall aplikasi (1 atau pilih banyak)** | Tahan-lama aplikasi → *Uninstall aplikasi* (satu aplikasi). Untuk banyak sekaligus: **Pengaturan → Uninstall aplikasi** atau di koleksi **⋮ → Uninstall aplikasi…** → tandai (ada cari & *Pilih semua*) → **Uninstall**; sistem minta konfirmasi tiap aplikasi, sisanya tetap terpasang, lalu muncul ringkasan hasil. |
+| Super ringan | ± 199 KB, 1 file dex, 1 library (RecyclerView), tanpa permission INTERNET, tanpa iklan, tanpa SDK pihak ketiga. |
 
 ### Fitur pendukung
 - **Dock bawah**: 5 aplikasi utama, tiap slot bisa aplikasi atau koleksi (lihat bagian Cara pakai).
@@ -82,7 +93,7 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 
 ## 2. Cara pasang
 
-1. Salin `LauncherRingan-v1.6.apk` ke HP.
+1. Salin `LauncherRingan-v1.7.apk` ke HP.
 2. Buka file APK → izinkan "Instal aplikasi dari sumber ini" untuk aplikasi File Manager / browser yang kamu pakai.
 3. Setelah terpasang, buka **Launcher Ringan** dari daftar aplikasi.
 4. Saat muncul dialog *Aktifkan Launcher Ringan?* → **Atur sekarang** → pilih **Launcher Ringan** sebagai aplikasi Home.
@@ -99,6 +110,8 @@ Dibuat dengan Kotlin + satu-satunya dependensi: `androidx.recyclerview`. Min And
 - **Cari**: ketuk kolom "Cari aplikasi…" di atas, ketik nama. Hasil langsung tersaring (termasuk isi folder). Kosongkan untuk kembali.
 - **Pindah halaman**: geser kiri/kanan, atau **ketuk titik halaman** di bawah grid untuk lompat langsung ke halaman itu; titik yang melebar menunjukkan posisi sekarang.
 - **Mengisi 5 aplikasi utama (dock bawah)**: ketuk slot kosong bertanda ＋ di baris paling bawah → pilih *Koleksi* / *Folder otomatis* / *Aplikasi* (bisa dicari dulu) → slot langsung terisi. Ganti isi: tahan-lama slotnya → *Pilih aplikasi atau koleksi…*. Kosongkan: tahan-lama slot → *Kosongkan slot*.
+- **Cari di dalam koleksi**: buka folder → ketuk kolom *Cari di koleksi…* → ketik nama aplikasi / nama paket. Tombol Back membersihkan pencarian dulu.
+- **Uninstall aplikasi**: tahan-lama aplikasi → *Uninstall aplikasi* (satu). Untuk banyak: Pengaturan → *Uninstall aplikasi* (atau di koleksi: ⋮ → *Uninstall aplikasi…*) → tandai → *Uninstall* → konfirmasi tiap aplikasi di dialog sistem.
 - **Membuat koleksi**: Pengaturan → *Kelola koleksi* → *＋ Buat koleksi baru…* → tandai ikon kecil → *Tambah ke koleksi* → beri nama.
 - **Menambah / mengedit koleksi**: buka foldernya → menu **⋮ → Tambah aplikasi** → ketuk ikon yang mau ditambahkan (bisa dicari lewat kolom *Cari aplikasi…*; anggota lama tidak ditampilkan lagi) → **Simpan**.
 - **Menambah aplikasi ke folder otomatis**: buka folder otomatis → menu **⋮ → Tambah aplikasi** → tandai → **Tambah ke folder**. Tahan-lama aplikasi di folder otomatis untuk *Keluarkan dari folder otomatis* / *Pindahkan ke koleksi lain…*; menu ⋮ juga punya *Keluarkan semua dari folder ini* dan *Matikan auto kolek*.
@@ -148,7 +161,7 @@ LauncherRingan/
         │   ├── IconLoader.kt           # muat ikon di latar belakang + LruCache
         │   ├── CollectionActivity.kt   # isi folder koleksi
         │   ├── AppGridAdapter.kt
-        │   ├── PickerActivity.kt       # pilih banyak aplikasi (ikon kecil + cari) → koleksi
+        │   ├── PickerActivity.kt       # pilih banyak aplikasi (ikon kecil + cari) → koleksi / tambah ke folder / **uninstall** (1 atau banyak)
         │   ├── PickerFilter.kt        # aturan sembunyikan anggota lama + saring pencarian
         │   ├── AutoExtraStore.kt       # anggota tambahan pilihan pengguna untuk folder otomatis
         │   ├── PickerAdapter.kt
@@ -156,11 +169,11 @@ LauncherRingan/
         │   ├── WallpaperHelper.kt      # hanya jalan kalau diizinkan pengguna
         │   ├── ApkFinderActivity.kt    # cari file .apk di Download + pasang
         │   ├── ApkAdapter.kt
-        │   ├── Ui.kt                   # helper dialog / toast / buka aplikasi / minta launcher default
+        │   ├── Ui.kt                   # helper dialog / toast / buka aplikasi / uninstall / minta launcher default
         │   └── Prefs.kt
         ├── main/res/                   # layout, drawable vektor, styles, ikon adaptif
         └── test/java/.../GridBuilderTest.kt     # 13 unit test logika auto kolek, urutan, search, hidden, pengecualian, anggota tambahan
-        └── test/java/.../PickerFilterTest.kt  # 4 unit test aturan daftar pemilih
+        └── test/java/.../PickerFilterTest.kt  # 6 unit test aturan daftar pemilih + pencarian dalam koleksi
         └── test/java/.../DockStoreTest.kt     # 5 unit test penyimpanan dock
 ```
 
@@ -170,7 +183,7 @@ Prasyarat: JDK 17, Android SDK Platform 34 + Build-Tools 34.0.0.
 
 ```bash
 ./gradlew assembleRelease        # hasil: app/build/outputs/apk/release/app-release.apk
-./gradlew testReleaseUnitTest    # 23 unit test
+./gradlew testReleaseUnitTest    # 25 unit test
 ```
 
 Atau buka folder `LauncherRingan` di Android Studio (Ladybug / Giraffe+ dengan JDK 17) lalu *Build → Generate Signed App Bundle / APK*.
@@ -179,11 +192,11 @@ Catatan kunci: APK ini ditandatangani dengan keystore pribadi `keystore/launcher
 
 ## 7. Hasil verifikasi
 
-- APK release v1.6: **199.712 byte (± 195 KB)**, ditandatangani, zipaligned, R8 + shrink resources aktif.
+- APK release v1.7: **204.164 byte (± 199 KB)**, ditandatangani, zipaligned, R8 + shrink resources aktif.
 - Izin di APK: hanya `SET_WALLPAPER`, `REQUEST_INSTALL_PACKAGES` (tidak ada INTERNET).
-- `aapt2 dump badging`: package `com.ringan.launcher`, versionCode 7, versionName 1.6, minSdk 26, targetSdk 34, label *Launcher Ringan*, komponen `launcher` terdaftar.
+- `aapt2 dump badging`: package `com.ringan.launcher`, versionCode 8, versionName 1.7, minSdk 26, targetSdk 34, label *Launcher Ringan*, komponen `launcher` terdaftar.
 - 6 activity ada di `classes.dex`: MainActivity, CollectionActivity, PickerActivity, SettingsActivity, ApkFinderActivity, DockPickActivity. Resource dock (`id/dock`, `layout/activity_dock_pick`, `layout/item_dock_pick`, `drawable/ic_add`) ada di APK — kotak latar `bg_dock` sudah dihapus.
-- Unit test: 23/23 lulus (14 test GridBuilder, 4 test PickerFilter, 5 test DockStore).
+- Unit test: 25/25 lulus (14 test GridBuilder, 6 test PickerFilter, 5 test DockStore).
 
 ## 8. Batasan yang perlu diketahui
 
@@ -192,4 +205,5 @@ Catatan kunci: APK ini ditandatangani dengan keystore pribadi `keystore/launcher
 - **Ganti wallpaper** hanya mengganti wallpaper utama (FLAG_SYSTEM), bukan lock screen.
 - Tampilan memakai tema gelap; ikon & label di layar utama berwarna putih dengan bayangan agar terbaca di wallpaper terang maupun gelap.
 - **Dock bawah** berisi maksimal 5 slot (tidak bisa digeser atau ditukar posisinya; atur ulang tiap slot lewat tahan-lama). Isi dock mengikuti aplikasi/koleksi yang ada di layar utama — kalau aplikasi dihapus atau disembunyikan, slot itu kembali kosong (＋).
+- **Uninstall** memakai layar uninstall bawaan sistem, jadi tiap aplikasi tetap minta konfirmasi sendiri (Android tidak mengizinkan launcher menghapus diam-diam). Aplikasi sistem bawaan pabrik bisa ditolak/dibatalkan oleh sistem.
 - Tidak ada drag-and-drop untuk mengubah urutan manual (urutan diatur oleh toggle abjad / waktu pasang).

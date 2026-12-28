@@ -1,6 +1,7 @@
 package com.ringan.launcher
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -23,6 +24,9 @@ import java.util.concurrent.Executors
  * - Dengan extra "collection_id": edit isi koleksi -> Simpan.
  *   Aplikasi yang sudah ada di koleksi itu tidak ditampilkan lagi (tidak bisa ditandai ulang).
  * Kedua mode punya kolom pencarian di atas daftar.
+ * - Dengan extra "uninstall": mode uninstall — tandai satu atau banyak aplikasi, lalu
+ *   sistem diminta menghapus satu per satu (dengan konfirmasi bawaan sistem).
+ *   Extra "only_pkgs" (opsional) membatasi daftar ke aplikasi tertentu, mis. isi sebuah koleksi.
  */
 class PickerActivity : Activity() {
 
@@ -44,6 +48,13 @@ class PickerActivity : Activity() {
     private var visible: List<AppEntry> = emptyList()
     private var excludePkgs: Set<String> = emptySet()
     private var query = ""
+    private var uninstallMode = false
+    private var onlyPkgs: Set<String>? = null
+    private val uninstallQueue = ArrayDeque<String>()
+    private var uninstallingPkg: String? = null
+    private var uninstallOk = 0
+    private var uninstallSkip = 0
+    private var batchRunning = false
     private val selected = LinkedHashSet<String>()
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -57,6 +68,8 @@ class PickerActivity : Activity() {
         autoFolderId = intent.getStringExtra("auto_folder_id")
         autoFolderName = intent.getStringExtra("auto_folder_name") ?: ""
         autoFolderPkgs = intent.getStringArrayListExtra("auto_folder_pkgs") ?: emptyList()
+        uninstallMode = intent.getBooleanExtra("uninstall", false)
+        onlyPkgs = intent.getStringArrayListExtra("only_pkgs")?.toSet()
         val pre = intent.getStringArrayListExtra("preselect") ?: emptyList()
         editId?.let { selected.addAll(store.find(it)?.apps ?: emptyList()) }
         selected.addAll(pre)
@@ -96,7 +109,10 @@ class PickerActivity : Activity() {
             }
         })
 
-        if (editId != null) {
+        if (uninstallMode) {
+            hintView.text = "Ketuk ikon untuk menandai aplikasi yang mau di-uninstall (bisa banyak), lalu tekan Uninstall. Sistem tetap minta konfirmasi untuk tiap aplikasi."
+            findViewById<TextView>(R.id.pickerTitle).text = "Uninstall aplikasi"
+        } else if (editId != null) {
             hintView.text = "Aplikasi yang sudah ada di koleksi ini tidak ditampilkan lagi. Ketuk ikon untuk menandai yang mau ditambahkan."
             findViewById<TextView>(R.id.pickerTitle).text = "Tambah aplikasi"
         } else if (autoFolderId != null) {
@@ -105,6 +121,7 @@ class PickerActivity : Activity() {
         }
 
         actionBtn.text = when {
+            uninstallMode -> "Uninstall"
             editId != null -> "Simpan"
             autoFolderId != null -> "Tambah ke folder"
             else -> "Tambah ke koleksi"
@@ -131,8 +148,14 @@ class PickerActivity : Activity() {
             val all = AppLoader.load(ctx)
             val hidden = Prefs.get(ctx).getStringSet("hidden", emptySet()) ?: emptySet()
             val collator = Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY }
-            val list = all.filter { it.pkg !in hidden }.sortedWith(compareBy(collator) { it.label })
+            val list = if (uninstallMode) {
+                val only = onlyPkgs
+                all.filter { only == null || it.pkg in only }.sortedWith(compareBy(collator) { it.label })
+            } else {
+                all.filter { it.pkg !in hidden }.sortedWith(compareBy(collator) { it.label })
+            }
             val exclude: Set<String> = when {
+                uninstallMode -> emptySet()
                 id != null -> (store.find(id)?.apps ?: emptyList()).toSet()
                 fid != null -> {
                     // Anggota folder otomatis saat ini + anggota tambahan + aplikasi yang sudah ada di koleksi manual.
@@ -165,6 +188,14 @@ class PickerActivity : Activity() {
         }
         grid.visibility = View.INVISIBLE
         emptyView.visibility = View.VISIBLE
+        if (uninstallMode) {
+            emptyView.text = when {
+                allApps.isEmpty() -> "Tidak ada aplikasi yang bisa di-uninstall."
+                query.isNotBlank() -> "Tidak ada aplikasi yang cocok dengan \"${query.trim()}\"."
+                else -> "Tidak ada aplikasi."
+            }
+            return
+        }
         val available = PickerFilter.apply(allApps, "", excludePkgs)
         val allTaken = if (autoMode) "Semua aplikasi sudah ada di folder ini." else "Semua aplikasi sudah ada di koleksi ini."
         emptyView.text = when {
@@ -176,9 +207,9 @@ class PickerActivity : Activity() {
     }
 
     private fun updateBar() {
-        val markedNew = selected.count { it !in excludePkgs }
-        countView.text = "$markedNew ditandai"
-        val enabled = editId != null || selected.isNotEmpty()
+        val markedNew = if (uninstallMode) selected.size else selected.count { it !in excludePkgs }
+        countView.text = if (uninstallMode) "$markedNew dipilih" else "$markedNew ditandai"
+        val enabled = (editId != null || selected.isNotEmpty()) && !batchRunning
         actionBtn.isEnabled = enabled
         actionBtn.alpha = if (enabled) 1f else 0.4f
         val markedHere = visible.count { selected.contains(it.pkg) }
@@ -186,6 +217,10 @@ class PickerActivity : Activity() {
     }
 
     private fun onConfirm() {
+        if (uninstallMode) {
+            askUninstall()
+            return
+        }
         val af = autoFolderId
         if (af != null && editId == null) {
             if (selected.isEmpty()) {
@@ -224,6 +259,85 @@ class PickerActivity : Activity() {
                 finish()
             }
         }.show()
+    }
+
+    // ---------- Mode uninstall (satu atau banyak aplikasi) ----------
+
+    private fun askUninstall() {
+        if (batchRunning) return
+        if (selected.isEmpty()) {
+            toast("Tandai minimal satu aplikasi dulu")
+            return
+        }
+        val n = selected.size
+        alertBuilder(this)
+            .setTitle("Uninstall $n aplikasi?")
+            .setMessage("Aplikasi yang ditandai akan dihapus dari HP. Sistem minta konfirmasi untuk tiap aplikasi; yang kamu batalkan tetap terpasang.")
+            .setPositiveButton("Uninstall") { _, _ -> startUninstallBatch() }
+            .setNegativeButton("Batal", null)
+            .show()
+    }
+
+    private fun startUninstallBatch() {
+        uninstallQueue.clear()
+        uninstallQueue.addAll(selected.toList())
+        uninstallOk = 0
+        uninstallSkip = 0
+        batchRunning = true
+        updateBar()
+        nextUninstall()
+    }
+
+    private fun nextUninstall() {
+        if (isFinishing || isDestroyed) return
+        val pkg = uninstallQueue.removeFirstOrNull()
+        if (pkg == null) {
+            batchRunning = false
+            val msg = when {
+                uninstallOk > 0 && uninstallSkip > 0 -> "$uninstallOk aplikasi di-uninstall, $uninstallSkip dibatalkan/gagal"
+                uninstallOk > 0 -> "$uninstallOk aplikasi di-uninstall"
+                else -> "Tidak ada aplikasi yang di-uninstall"
+            }
+            toast(msg)
+            selected.clear()
+            loadApps()
+            return
+        }
+        uninstallingPkg = pkg
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(uninstallIntent(pkg), REQ_UNINSTALL)
+        } catch (e: Exception) {
+            uninstallSkip++
+            uninstallingPkg = null
+            nextUninstall()
+        }
+    }
+
+    @Deprecated("Activity result API lama, tetap dipakai agar tanpa dependensi tambahan")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_UNINSTALL || !batchRunning) return
+        val pkg = uninstallingPkg
+        uninstallingPkg = null
+        if (pkg != null) {
+            if (isInstalled(pkg)) uninstallSkip++ else uninstallOk++
+            selected.remove(pkg)
+            allApps = allApps.filter { it.pkg != pkg }
+            applyFilter()
+        }
+        main.postDelayed({ if (!isFinishing && !isDestroyed) nextUninstall() }, 150)
+    }
+
+    private fun isInstalled(pkg: String): Boolean = try {
+        packageManager.getPackageInfo(pkg, 0)
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    companion object {
+        private const val REQ_UNINSTALL = 77
     }
 
     private fun askNewCollection() {

@@ -150,6 +150,16 @@
         <TextView style="@style/Section" android:text="LAINNYA" />
 
         <LinearLayout
+            android:id="@+id/rowUninstall"
+            style="@style/Row"
+            android:background="?android:attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+            <TextView style="@style/RowTitle" android:text="Uninstall aplikasi" />
+            <TextView style="@style/RowDesc" android:text="Hapus aplikasi yang dipilih — satu atau banyak sekaligus." />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/rowApk"
             style="@style/Row"
             android:background="?android:attr/selectableItemBackground"
@@ -188,7 +198,7 @@
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
             android:paddingTop="24dp"
-            android:text="Launcher Ringan 1.6 · tanpa internet · tanpa iklan · tanpa pelacakan"
+            android:text="Launcher Ringan 1.7 · tanpa internet · tanpa iklan · tanpa pelacakan"
             android:textColor="@color/text2"
             android:textSize="12sp" />
     </LinearLayout>
